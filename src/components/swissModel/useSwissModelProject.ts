@@ -1,0 +1,70 @@
+import { useMutation } from '@tanstack/react-query';
+import { useCallback, useMemo, useSyncExternalStore } from 'react';
+
+import {
+    createSwissModelAnnotationProject,
+    toAnnotationData,
+    type SwissModelAnnotation,
+} from '../../externalData/swissModel/swissModelAnnotation';
+import {
+    cacheSwissModelProject,
+    getCachedSwissModelProject,
+    subscribeToSwissModelProjects,
+    swissModelUploadKey,
+} from '../../externalData/swissModel/swissModelProjectCache';
+
+type Upload = { key: string; annotations: SwissModelAnnotation[] };
+
+export type SwissModelProject = {
+    /** The project the annotations are in, from this upload or a kept one; none before. */
+    projectId: string | undefined;
+    upload: () => void;
+    isUploading: boolean;
+    /** Why the upload of these annotations failed. */
+    error: Error | null;
+};
+
+/**
+ * The SWISS-MODEL annotation project of `annotations`: one kept in local storage from an earlier
+ * upload of the same, or else one made with `upload`, which is then kept too.
+ *
+ * Which annotations are the same goes by `uploadKeyOf`.
+ */
+export function useSwissModelProject(projectTitle: string, annotations: SwissModelAnnotation[]): SwissModelProject {
+    const key = useMemo(() => uploadKeyOf(projectTitle, annotations), [projectTitle, annotations]);
+
+    const getSnapshot = useCallback(() => getCachedSwissModelProject(key), [key]);
+    const cachedProjectId = useSyncExternalStore(subscribeToSwissModelProjects, getSnapshot);
+
+    const mutation = useMutation({
+        mutationFn: (upload: Upload) =>
+            createSwissModelAnnotationProject(projectTitle, toAnnotationData(upload.annotations)),
+        onSuccess: (projectId, upload) => cacheSwissModelProject(upload.key, projectId),
+    });
+    // What the last upload did only counts for these annotations, not ones shown before.
+    const isCurrent = mutation.variables?.key === key;
+
+    const { mutate } = mutation;
+    const upload = useCallback(() => mutate({ key, annotations }), [mutate, key, annotations]);
+
+    return {
+        // The upload's own result too, for when local storage can't keep it.
+        projectId: cachedProjectId ?? (isCurrent ? mutation.data : undefined),
+        upload,
+        isUploading: isCurrent && mutation.isPending,
+        error: isCurrent ? mutation.error : null,
+    };
+}
+
+/**
+ * The same title and annotations make the same key. The colour isn't part of it: it comes from what
+ * the comment says (e.g. the proportion), so the same comments with another colour reuse the project.
+ */
+export function uploadKeyOf(projectTitle: string, annotations: SwissModelAnnotation[]): string {
+    return swissModelUploadKey(
+        JSON.stringify({
+            projectTitle,
+            annotations: annotations.map(({ uniprot, start, end, comment }) => [uniprot, start, end, comment]),
+        }),
+    );
+}

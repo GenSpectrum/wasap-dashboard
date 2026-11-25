@@ -3,6 +3,7 @@ import { type To } from 'react-router-dom';
 
 import { ClinicalSequenceCountStat } from './ClinicalSequenceCountStat';
 import { ExcludedMutations } from './ExcludedMutations';
+import { SignatureSwissModelStat } from './SignatureSwissModelStat';
 import { VariantExplorerFilter } from './VariantExplorerFilter';
 import { AmpliconCooccurrenceSection } from './ampliconCooccurrence/AmpliconCooccurrenceSection';
 import { isModeEnabled, type OrganismConfigFor } from '../../../config/organismConfig';
@@ -90,7 +91,7 @@ export function VariantExplorerPage({ config }: { config: OrganismConfigFor<'var
         base.granularity,
         analysis.sequenceType,
     );
-    const { clinicalLapis } = config;
+    const { clinicalLapis, swissModel } = config;
 
     // Each section shows its own placeholder until what it needs is in: the signature, from the
     // clinical sequences, comes first; the mutations left after the background ones are taken out
@@ -185,25 +186,40 @@ export function VariantExplorerPage({ config }: { config: OrganismConfigFor<'var
                                 }
                             />
                         )}
-                    {analysis.signatureType === 'computed' && analysis.variant !== undefined && (
-                        <ClinicalSequenceCountStat
-                            {...clinicalLapisProps}
-                            lineage={analysis.variant}
-                            title={`Clinical sequences for ${analysis.variant}`}
-                            descriptionStart={`The number of clinical sequences for ${analysis.variant}`}
-                            warningMessage='. Clinical signature calculation with this few sequences is not recommended.'
-                        />
-                    )}
-                    {analysis.signatureType === 'predefined' && lineageForJaccard !== undefined && (
-                        <ClinicalSequenceCountStat
-                            {...clinicalLapisProps}
-                            lineage={lineageForJaccard}
-                            title='Jaccard index'
-                            descriptionStart={`Clinical sequences for ${lineageForJaccard}`}
-                            warningMessage='. Low sequence count may lead to unreliable Jaccard scores.'
-                            zeroMessage='. No sequences found — min. Jaccard filter was not applied.'
-                        />
-                    )}
+                    <div className='flex flex-wrap items-stretch gap-4'>
+                        {analysis.signatureType === 'computed' && analysis.variant !== undefined && (
+                            <ClinicalSequenceCountStat
+                                {...clinicalLapisProps}
+                                lineage={analysis.variant}
+                                title={`Clinical sequences for ${analysis.variant}`}
+                                descriptionStart={`The number of clinical sequences for ${analysis.variant}`}
+                                warningMessage='. Clinical signature calculation with this few sequences is not recommended.'
+                            />
+                        )}
+                        {analysis.signatureType === 'predefined' && lineageForJaccard !== undefined && (
+                            <ClinicalSequenceCountStat
+                                {...clinicalLapisProps}
+                                lineage={lineageForJaccard}
+                                title='Jaccard index'
+                                descriptionStart={`Clinical sequences for ${lineageForJaccard}`}
+                                warningMessage='. Low sequence count may lead to unreliable Jaccard scores.'
+                                zeroMessage='. No sequences found — min. Jaccard filter was not applied.'
+                            />
+                        )}
+                        {swissModel !== undefined &&
+                            analysis.sequenceType === 'amino acid' &&
+                            variantName !== undefined && (
+                                <SignatureSwissModelStat
+                                    displayMutations={
+                                        resultError === null && !isResultPending ? data?.displayMutations : undefined
+                                    }
+                                    filter={filter}
+                                    granularity={base.granularity}
+                                    proteins={swissModel.proteins}
+                                    variant={variantName}
+                                />
+                            )}
+                    </div>
                     {resultError === null && (
                         <ExcludedMutations
                             mutations={isResultPending ? undefined : data?.excludedMutations}

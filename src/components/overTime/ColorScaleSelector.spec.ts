@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { type ColorScale, getColorWithinScale } from './ColorScaleSelector';
+import { type ColorScale, getColorWithinScale, getHexColorWithinScale } from './ColorScaleSelector';
 
 const scale: ColorScale = { color: 'indigo', root: 4 };
 
@@ -41,5 +41,20 @@ describe('getColorWithinScale', () => {
 
     test('follows the root of the proportion', () => {
         expect(opacityOf(getColorWithinScale(0.5, { ...scale, root: 3 }))).toBeCloseTo(0.5 ** (1 / 3), 6);
+    });
+});
+
+describe('getHexColorWithinScale', () => {
+    test('is white at a proportion of 0', () => {
+        expect(getHexColorWithinScale(0, scale)).toBe('#ffffff');
+    });
+
+    test('is the full colour at a proportion of 1', () => {
+        expect(getHexColorWithinScale(1, scale)).toBe('#332288');
+    });
+
+    test('blends the colour onto white by the opacity of the scale', () => {
+        // With the square root, 25% is half opaque: halfway from white to indigo.
+        expect(getHexColorWithinScale(0.25, { ...scale, root: 2 })).toBe('#9991c4');
     });
 });
