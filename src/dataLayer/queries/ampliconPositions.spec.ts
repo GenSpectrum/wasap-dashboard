@@ -13,14 +13,14 @@ const schema: RhydbSchema = {
 };
 
 describe('ampliconPositionsQuery', () => {
-    test('nucleotide: negates an exact-N match, scans with minProportion 0', () => {
+    test('nucleotide: excludes reads with N at the anchor, scans with minProportion 0', () => {
         expect(ampliconPositionsQuery(schema, {}, { sequenceName: 'main', position: 250 }, 'nucleotide').render()).toBe(
-            "default.filter(!nucleotideEquals(position := 250, symbol := 'N', sequenceName := 'main'))" +
+            "default.filter(main.at(250) <> 'N')" +
                 '.mutations(minProportion := 0, sequenceNames := {main}, fields := {mutationFrom, mutationTo, position, count, coverage})',
         );
     });
 
-    test('amino acid: negates an exact-X match against the gene column, and combines with the base filter', () => {
+    test('amino acid: excludes reads with X at the anchor of the gene column, and combines with the base filter', () => {
         expect(
             ampliconPositionsQuery(
                 schema,
@@ -29,7 +29,7 @@ describe('ampliconPositionsQuery', () => {
                 'amino acid',
             ).render(),
         ).toBe(
-            "default.filter(locationName = 'Basel (BS)' && !aminoAcidEquals(position := 501, symbol := 'X', sequenceName := 'S'))" +
+            "default.filter(locationName = 'Basel (BS)' && S.at(501) <> 'X')" +
                 '.aminoAcidMutations(minProportion := 0, sequenceNames := {S}, fields := {mutationFrom, mutationTo, position, count, coverage})',
         );
     });
