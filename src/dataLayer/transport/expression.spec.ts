@@ -103,6 +103,10 @@ describe('postfix calls', () => {
     test('chain onto each other', () => {
         expect(field('main').at(1722).eq(str('T')).render()).toBe("main.at(1722) = 'T'");
     });
+
+    test('inequality is spelled <>, since ! lexes as Not', () => {
+        expect(field('main').at(1722).neq(str('T')).render()).toBe("main.at(1722) <> 'T'");
+    });
 });
 
 describe('records and sets', () => {

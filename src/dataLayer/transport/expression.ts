@@ -59,7 +59,7 @@ export class Expr {
     }
 
     neq(other: Expr): Expr {
-        return this.compare('!=', other);
+        return this.compare('<>', other);
     }
 
     lt(other: Expr): Expr {
