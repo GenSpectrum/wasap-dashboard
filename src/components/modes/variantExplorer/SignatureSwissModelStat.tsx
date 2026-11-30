@@ -68,9 +68,23 @@ export const SignatureSwissModelStat: FC<SignatureSwissModelStatProps> = ({
             proteins={proteins}
             projectTitle={`W-ASAP: ${variant} in wastewater`}
             colorMeaning='their mean proportion'
+            info={<SignatureSwissModelInfo />}
         />
     );
 };
+
+function SignatureSwissModelInfo() {
+    return (
+        <div className='w-96 max-w-full space-y-2 text-sm font-normal text-gray-700'>
+            <p className='text-gray-500 italic'>
+                Create a SWISS-MODEL annotated visualization of the virus proteins. Mutations are colored in the same
+                key used in the tables on this page; using the mean proportion number.
+            </p>
+            <p>Inspect protein visualizations in 3D.</p>
+            <p>SWISS-MODEL annotations stay online for ~7 days.</p>
+        </div>
+    );
+}
 
 /** E.g. 0.03149 to 0.031 with 2 digits; as a number, so that 0.95 shows as 95, not 95.0. */
 export function roundToSignificantDigits(value: number, digits: number): number {

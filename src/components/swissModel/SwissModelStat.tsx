@@ -1,4 +1,4 @@
-import { type FC, useMemo } from 'react';
+import { type FC, type ReactNode, useMemo } from 'react';
 
 import { useSwissModelProject } from './useSwissModelProject';
 import { type SwissModelConfig } from '../../config/organismConfig';
@@ -7,6 +7,7 @@ import {
     toSwissModelAnnotations,
     type SwissModelMutation,
 } from '../../externalData/swissModel/swissModelAnnotation';
+import { HelpButton } from '../ui/HelpButton';
 import { SwissModelLogo } from '../ui/icons/SwissModelLogo';
 
 type SwissModelStatProps = {
@@ -20,6 +21,8 @@ type SwissModelStatProps = {
     projectTitle: string;
     /** What the colour of the mutations stands for, e.g. 'their mean proportion'. */
     colorMeaning: string;
+    /** Shown on hover over an info icon next to the title. */
+    info?: ReactNode;
 };
 
 /**
@@ -35,6 +38,7 @@ export const SwissModelStat: FC<SwissModelStatProps> = ({
     proteins,
     projectTitle,
     colorMeaning,
+    info,
 }) => {
     const { annotations, proteins: usedProteins } = useMemo(
         () => toSwissModelAnnotations(mutations ?? [], proteins),
@@ -47,7 +51,10 @@ export const SwissModelStat: FC<SwissModelStatProps> = ({
     return (
         <div className='flex min-w-[180px] flex-col gap-4 border border-stone-300 bg-white sm:flex-row'>
             <div className='stat'>
-                <div className='stat-title'>3D structure</div>
+                <div className='stat-title flex items-center justify-between gap-2'>
+                    3D structure
+                    {info !== undefined && <HelpButton info={info} ariaLabel='About the 3D structure' size='small' />}
+                </div>
                 <div className='stat-value text-base'>
                     {projectId !== undefined ? (
                         // The logo stays at the start, as on the button; the links wrap next to it.

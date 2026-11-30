@@ -146,6 +146,24 @@ describe('SwissModelStat', () => {
         expect(fetchMock).toHaveBeenCalledTimes(1);
     });
 
+    it('shows its info on hover over the icon next to the title', async () => {
+        const screen = render(
+            withQueryClient(
+                <SwissModelStat
+                    mutations={mutations}
+                    proteins={proteins}
+                    projectTitle='W-ASAP: test'
+                    colorMeaning='their mean proportion'
+                    info='What the 3D structure shows'
+                />,
+            ),
+        );
+
+        await screen.getByRole('button', { name: 'About the 3D structure' }).hover();
+
+        await expect.element(screen.getByText('What the 3D structure shows')).toBeInTheDocument();
+    });
+
     it('says why the upload failed and lets it be tried again', async () => {
         vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('nope', { status: 503 })));
         const screen = render(stat({ mutations }));
