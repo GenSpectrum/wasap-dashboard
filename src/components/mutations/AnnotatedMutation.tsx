@@ -42,28 +42,31 @@ export const AnnotatedMutation: FC<AnnotatedMutationProps> = ({ mutation, sequen
         );
     }
 
-    if (swissModelLink !== undefined) {
-        innerLabel = (
-            <>
-                {innerLabel}
-                <a
-                    className='ml-1 inline-block align-middle opacity-70 hover:opacity-100'
-                    href={swissModelLink}
-                    target='_blank'
-                    rel='noopener noreferrer'
-                    title={`${mutation.code} on the 3D structure at SWISS-MODEL`}
-                    aria-label={`${mutation.code} at SWISS-MODEL`}
-                >
-                    <SwissModelLogo className='size-3.5' />
-                </a>
-            </>
-        );
-    }
+    // After the annotations' symbols, as one more of them.
+    const swissModelSup = swissModelLink !== undefined && (
+        <sup>
+            <a
+                className='ml-0.5 inline-block opacity-80 hover:opacity-100'
+                href={swissModelLink}
+                target='_blank'
+                rel='noopener noreferrer'
+                title={`${mutation.code} on the 3D structure at SWISS-MODEL`}
+                aria-label={`${mutation.code} at SWISS-MODEL`}
+            >
+                <SwissModelLogo className='size-2.5' />
+            </a>
+        </sup>
+    );
 
     const mutationAnnotations = annotationsProvider(mutation, sequenceType);
 
     if (mutationAnnotations === undefined || mutationAnnotations.length === 0) {
-        return innerLabel;
+        return (
+            <>
+                {innerLabel}
+                {swissModelSup}
+            </>
+        );
     }
 
     const modalContent = (
@@ -95,6 +98,7 @@ export const AnnotatedMutation: FC<AnnotatedMutationProps> = ({ mutation, sequen
                         ))}
                 </sup>
             </Modal>
+            {swissModelSup}
         </>
     );
 };
