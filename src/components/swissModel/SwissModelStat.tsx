@@ -1,8 +1,10 @@
 import { type FC, type ReactNode, useMemo } from 'react';
 
+import { useProvideSwissModelLinks } from './SwissModelLinksContext';
 import { useSwissModelProject } from './useSwissModelProject';
 import { type SwissModelConfig } from '../../config/organismConfig';
 import {
+    swissModelMutationUrls,
     swissModelProjectUrl,
     swissModelProteinUrl,
     toSwissModelAnnotations,
@@ -32,6 +34,8 @@ type SwissModelStatProps = {
  * upload only happens on the click, and the project is kept in local storage until shortly before
  * SWISS-MODEL deletes it (`swissModelProjectCache`): the same mutations again show it rather than make
  * another one. Once the mutations change, the button is back to upload them.
+ *
+ * Inside a `SwissModelLinksProvider`, the mutations on the page link to their rows of the project too.
  */
 export const SwissModelStat: FC<SwissModelStatProps> = ({
     mutations,
@@ -46,6 +50,12 @@ export const SwissModelStat: FC<SwissModelStatProps> = ({
         [mutations, proteins],
     );
     const { projectId, upload, isUploading, error } = useSwissModelProject(projectTitle, annotations);
+    useProvideSwissModelLinks(
+        useMemo(
+            () => (projectId === undefined ? undefined : swissModelMutationUrls(projectId, annotations)),
+            [projectId, annotations],
+        ),
+    );
 
     const count = annotations.length;
 

@@ -4,6 +4,7 @@ import { uploadKeyOf } from './useSwissModelProject';
 import { type SwissModelAnnotation } from '../../externalData/swissModel/swissModelAnnotation';
 
 const annotation: SwissModelAnnotation = {
+    mutationCode: 'S:N501Y',
     uniprot: 'P0DTC2',
     start: 501,
     end: 501,
