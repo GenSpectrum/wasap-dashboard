@@ -57,14 +57,24 @@ export function useSwissModelProject(projectTitle: string, annotations: SwissMod
 }
 
 /**
- * The same title and annotations make the same key. The colour isn't part of it: it comes from what
- * the comment says (e.g. the proportion), so the same comments with another colour reuse the project.
+ * The same title and annotations, colours included, make the same key.
+ *
+ * The colours are part of it because a project's colours can't change after the upload: with other
+ * colours, its structures would no longer match what the page shows. Note that this is live: when the
+ * colours follow a setting, e.g. the root of the colour scale (see `SignatureSwissModelStat`), changing
+ * it swaps the links for the upload button at once, or for the project kept for the new colours.
  */
 export function uploadKeyOf(projectTitle: string, annotations: SwissModelAnnotation[]): string {
     return swissModelUploadKey(
         JSON.stringify({
             projectTitle,
-            annotations: annotations.map(({ uniprot, start, end, comment }) => [uniprot, start, end, comment]),
+            annotations: annotations.map(({ uniprot, start, end, color, comment }) => [
+                uniprot,
+                start,
+                end,
+                color,
+                comment,
+            ]),
         }),
     );
 }

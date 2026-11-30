@@ -12,12 +12,14 @@ const annotation: SwissModelAnnotation = {
 };
 
 describe('uploadKeyOf', () => {
-    test('is the same for the same annotations in another colour', () => {
-        expect(uploadKeyOf('t', [annotation])).toBe(uploadKeyOf('t', [{ ...annotation, color: '#ffffff' }]));
+    test('is the same for the same title and annotations', () => {
+        expect(uploadKeyOf('t', [annotation])).toBe(uploadKeyOf('t', [{ ...annotation }]));
     });
 
-    test('differs for another comment, position or title', () => {
+    test('differs for another colour, comment, position or title', () => {
         const key = uploadKeyOf('t', [annotation]);
+        // E.g. after the root of the colour scale changed: the project's colours wouldn't match.
+        expect(uploadKeyOf('t', [{ ...annotation, color: '#ffffff' }])).not.toBe(key);
         expect(uploadKeyOf('t', [{ ...annotation, comment: 'S:N501Y (94%)' }])).not.toBe(key);
         expect(uploadKeyOf('t', [{ ...annotation, start: 502, end: 502 }])).not.toBe(key);
         expect(uploadKeyOf('other', [annotation])).not.toBe(key);

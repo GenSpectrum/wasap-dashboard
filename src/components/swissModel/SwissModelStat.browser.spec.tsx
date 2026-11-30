@@ -131,6 +131,21 @@ describe('SwissModelStat', () => {
         await expect.element(screen.getByRole('link', { name: 'S' })).not.toBeInTheDocument();
     });
 
+    it('goes back to the button when the colours change, and to the kept project when they change back', async () => {
+        const fetchMock = answerWithProject('abc123');
+        const screen = render(stat({ mutations }));
+        await screen.getByRole('button', uploadButton).click();
+        await expect.element(screen.getByRole('link', { name: 'S' })).toBeInTheDocument();
+
+        // As when the root of the colour scale is moved.
+        screen.rerender(stat({ mutations: mutations.map((mutation) => ({ ...mutation, color: '#9991c4' })) }));
+        await expect.element(screen.getByRole('button', uploadButton)).toBeEnabled();
+
+        screen.rerender(stat({ mutations }));
+        await expect.element(screen.getByRole('link', { name: 'S' })).toBeInTheDocument();
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
     it('says why the upload failed and lets it be tried again', async () => {
         vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('nope', { status: 503 })));
         const screen = render(stat({ mutations }));

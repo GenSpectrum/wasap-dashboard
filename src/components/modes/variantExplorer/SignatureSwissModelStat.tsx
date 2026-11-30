@@ -35,6 +35,9 @@ export const SignatureSwissModelStat: FC<SignatureSwissModelStatProps> = ({
     const hasMutations = displayMutations !== undefined && displayMutations.length > 0;
     // The same query as the mutations over time above make, so it comes from the cache.
     const { data, error } = useOverTimeMetadata(filter, granularity, 'amino acid', displayMutations, hasMutations);
+    // The colours follow the root of the grid's colour scale. A project's colours are fixed at the
+    // upload, so moving the root slider takes the stat back to the upload button (or to the project
+    // kept for that root) right away; see `uploadKeyOf`.
     const [{ colorScale }] = useBandViewSettings();
 
     const mutations = useMemo(
