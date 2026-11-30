@@ -3,9 +3,12 @@ import { type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 
+import { SwissModelLinksProvider } from './SwissModelLinksContext';
 import { SwissModelStat } from './SwissModelStat';
 import { type SwissModelConfig } from '../../config/organismConfig';
+import { type Substitution } from '../../domain/mutations';
 import { type SwissModelMutation } from '../../externalData/swissModel/swissModelAnnotation';
+import { AnnotatedMutation } from '../mutations/AnnotatedMutation';
 
 const proteins: SwissModelConfig['proteins'] = {
     ORF1a: { uniprot: 'P0DTD1' },
@@ -175,5 +178,81 @@ describe('SwissModelStat', () => {
 
         await expect.element(screen.getByText(/The upload failed: .*503/)).toBeInTheDocument();
         await expect.element(screen.getByRole('button', uploadButton)).toBeEnabled();
+    });
+
+    describe('in a SwissModelLinksProvider', () => {
+        const s501: Substitution = {
+            type: 'substitution',
+            segment: 'S',
+            position: 501,
+            code: 'S:N501Y',
+            valueAtReference: 'N',
+            substitutionValue: 'Y',
+        };
+        const orf1b: Substitution = {
+            type: 'substitution',
+            segment: 'ORF1b',
+            position: 10,
+            code: 'ORF1b:P10L',
+            valueAtReference: 'P',
+            substitutionValue: 'L',
+        };
+
+        function page(props: { mutations: SwissModelMutation[]; showStat?: boolean }) {
+            return withQueryClient(
+                <SwissModelLinksProvider>
+                    <AnnotatedMutation mutation={s501} sequenceType='amino acid' />
+                    <AnnotatedMutation mutation={orf1b} sequenceType='amino acid' />
+                    {props.showStat !== false && (
+                        <SwissModelStat
+                            mutations={props.mutations}
+                            proteins={proteins}
+                            projectTitle='W-ASAP: test'
+                            colorMeaning='their mean proportion'
+                        />
+                    )}
+                </SwissModelLinksProvider>,
+            );
+        }
+
+        const s501Link = { name: 'S:N501Y at SWISS-MODEL' };
+
+        it('links the mutations to their rows of the project once there is one', async () => {
+            answerWithProject('abc123');
+            const screen = render(page({ mutations }));
+            await expect.element(screen.getByText('Uploads the 3 mutations', { exact: false })).toBeInTheDocument();
+            expect(screen.getByRole('link', s501Link).query()).toBeNull();
+
+            await screen.getByRole('button', uploadButton).click();
+
+            await expect
+                .element(screen.getByRole('link', s501Link))
+                .toHaveAttribute(
+                    'href',
+                    'https://swissmodel.expasy.org/repository/uniprot/P0DTC2?annotations=abc123&annot=0',
+                );
+            await expect
+                .element(screen.getByRole('link', { name: 'ORF1b:P10L at SWISS-MODEL' }))
+                .toHaveAttribute(
+                    'href',
+                    'https://swissmodel.expasy.org/repository/uniprot/P0DTD1?annotations=abc123&annot=2',
+                );
+        });
+
+        it('takes the links away when the mutations change or the stat goes', async () => {
+            answerWithProject('abc123');
+            const screen = render(page({ mutations }));
+            await screen.getByRole('button', uploadButton).click();
+            await expect.element(screen.getByRole('link', s501Link)).toBeInTheDocument();
+
+            screen.rerender(page({ mutations: [aminoAcid('S', 501, 'S:N501Y', '50%')] }));
+            await expect.element(screen.getByRole('link', s501Link)).not.toBeInTheDocument();
+
+            screen.rerender(page({ mutations }));
+            await expect.element(screen.getByRole('link', s501Link)).toBeInTheDocument();
+
+            screen.rerender(page({ mutations, showStat: false }));
+            await expect.element(screen.getByRole('link', s501Link)).not.toBeInTheDocument();
+        });
     });
 });

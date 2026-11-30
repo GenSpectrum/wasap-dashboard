@@ -29,6 +29,7 @@ import { NothingSelected } from '../../layout/NothingSelected';
 import { useOrganismLayoutContext } from '../../layout/OrganismLayout';
 import { useRhydbReadFilter } from '../../layout/useRhydbReadFilter';
 import { MutationsResult } from '../../mutations/MutationsResult';
+import { SwissModelLinksProvider } from '../../swissModel/SwissModelLinksContext';
 import { ErrorDisplay } from '../../ui/ErrorDisplay';
 import { LoadingDisplay } from '../../ui/LoadingDisplay';
 import { TitledPanel } from '../../ui/TitledPanel';
@@ -137,97 +138,102 @@ export function VariantExplorerPage({ config }: { config: OrganismConfigFor<'var
                     Please select a variant from the filter panel.
                 </NothingSelected>
             ) : (
-                <div className='space-y-4'>
-                    {resultError !== null ? (
-                        <ErrorDisplay error={resultError} />
-                    ) : isResultPending || data === undefined ? (
-                        <TitledPanel title='Mutations' info={<MutationsInfo />} boxed={false}>
-                            <div className='h-48'>
-                                <LoadingDisplay />
-                            </div>
-                        </TitledPanel>
-                    ) : (
-                        <MutationsResult
-                            displayMutations={data.displayMutations}
-                            jaccardIndices={data.jaccardIndices}
-                            analysis={analysis}
-                            filter={filter}
-                            granularity={base.granularity}
-                            sequenceType={analysis.sequenceType}
-                            meanProportionInterval={ALL_MEAN_PROPORTIONS}
-                            ampliconsByMutation={
-                                amplicons.data === undefined || analysis.sequenceType !== 'nucleotide'
-                                    ? undefined
-                                    : ampliconNumbersByMutation(data.displayMutations, amplicons.data)
-                            }
-                            title='Mutations'
-                            info={<MutationsInfo />}
-                        />
-                    )}
-                    {config.amplicons !== undefined &&
-                        analysis.sequenceType === 'nucleotide' &&
-                        resultError === null && (
-                            <AmpliconCooccurrenceSection
-                                amplicons={config.amplicons}
-                                cooccurrenceModeLink={cooccurrenceModeLink}
+                // The SWISS-MODEL stat links the mutations above it to its project.
+                <SwissModelLinksProvider>
+                    <div className='space-y-4'>
+                        {resultError !== null ? (
+                            <ErrorDisplay error={resultError} />
+                        ) : isResultPending || data === undefined ? (
+                            <TitledPanel title='Mutations' info={<MutationsInfo />} boxed={false}>
+                                <div className='h-48'>
+                                    <LoadingDisplay />
+                                </div>
+                            </TitledPanel>
+                        ) : (
+                            <MutationsResult
+                                displayMutations={data.displayMutations}
+                                jaccardIndices={data.jaccardIndices}
+                                analysis={analysis}
                                 filter={filter}
                                 granularity={base.granularity}
-                                candidateMutations={isResultPending ? undefined : data?.candidateMutations}
-                                minJaccard={analysis.minJaccard}
-                                jaccardSource={
-                                    jaccardLineage === undefined
+                                sequenceType={analysis.sequenceType}
+                                meanProportionInterval={ALL_MEAN_PROPORTIONS}
+                                ampliconsByMutation={
+                                    amplicons.data === undefined || analysis.sequenceType !== 'nucleotide'
                                         ? undefined
-                                        : {
-                                              lapisBaseUrl: clinicalLapis.lapisBaseUrl,
-                                              lineageQuery: `${clinicalLapis.lineageField}=${jaccardLineage}`,
-                                              dateField: clinicalLapis.dateField,
-                                              dateFrom: getFromDateForTimeFrame(analysis.timeFrame),
-                                          }
+                                        : ampliconNumbersByMutation(data.displayMutations, amplicons.data)
                                 }
+                                title='Mutations'
+                                info={<MutationsInfo />}
                             />
                         )}
-                    <div className='flex flex-wrap items-stretch gap-4'>
-                        {analysis.signatureType === 'computed' && analysis.variant !== undefined && (
-                            <ClinicalSequenceCountStat
-                                {...clinicalLapisProps}
-                                lineage={analysis.variant}
-                                title={`Clinical sequences for ${analysis.variant}`}
-                                descriptionStart={`The number of clinical sequences for ${analysis.variant}`}
-                                warningMessage='. Clinical signature calculation with this few sequences is not recommended.'
-                            />
-                        )}
-                        {analysis.signatureType === 'predefined' && lineageForJaccard !== undefined && (
-                            <ClinicalSequenceCountStat
-                                {...clinicalLapisProps}
-                                lineage={lineageForJaccard}
-                                title='Jaccard index'
-                                descriptionStart={`Clinical sequences for ${lineageForJaccard}`}
-                                warningMessage='. Low sequence count may lead to unreliable Jaccard scores.'
-                                zeroMessage='. No sequences found — min. Jaccard filter was not applied.'
-                            />
-                        )}
-                        {swissModel !== undefined &&
-                            analysis.sequenceType === 'amino acid' &&
-                            variantName !== undefined && (
-                                <SignatureSwissModelStat
-                                    displayMutations={
-                                        resultError === null && !isResultPending ? data?.displayMutations : undefined
-                                    }
+                        {config.amplicons !== undefined &&
+                            analysis.sequenceType === 'nucleotide' &&
+                            resultError === null && (
+                                <AmpliconCooccurrenceSection
+                                    amplicons={config.amplicons}
+                                    cooccurrenceModeLink={cooccurrenceModeLink}
                                     filter={filter}
                                     granularity={base.granularity}
-                                    proteins={swissModel.proteins}
-                                    variant={variantName}
+                                    candidateMutations={isResultPending ? undefined : data?.candidateMutations}
+                                    minJaccard={analysis.minJaccard}
+                                    jaccardSource={
+                                        jaccardLineage === undefined
+                                            ? undefined
+                                            : {
+                                                  lapisBaseUrl: clinicalLapis.lapisBaseUrl,
+                                                  lineageQuery: `${clinicalLapis.lineageField}=${jaccardLineage}`,
+                                                  dateField: clinicalLapis.dateField,
+                                                  dateFrom: getFromDateForTimeFrame(analysis.timeFrame),
+                                              }
+                                    }
                                 />
                             )}
+                        <div className='flex flex-wrap items-stretch gap-4'>
+                            {analysis.signatureType === 'computed' && analysis.variant !== undefined && (
+                                <ClinicalSequenceCountStat
+                                    {...clinicalLapisProps}
+                                    lineage={analysis.variant}
+                                    title={`Clinical sequences for ${analysis.variant}`}
+                                    descriptionStart={`The number of clinical sequences for ${analysis.variant}`}
+                                    warningMessage='. Clinical signature calculation with this few sequences is not recommended.'
+                                />
+                            )}
+                            {analysis.signatureType === 'predefined' && lineageForJaccard !== undefined && (
+                                <ClinicalSequenceCountStat
+                                    {...clinicalLapisProps}
+                                    lineage={lineageForJaccard}
+                                    title='Jaccard index'
+                                    descriptionStart={`Clinical sequences for ${lineageForJaccard}`}
+                                    warningMessage='. Low sequence count may lead to unreliable Jaccard scores.'
+                                    zeroMessage='. No sequences found — min. Jaccard filter was not applied.'
+                                />
+                            )}
+                            {swissModel !== undefined &&
+                                analysis.sequenceType === 'amino acid' &&
+                                variantName !== undefined && (
+                                    <SignatureSwissModelStat
+                                        displayMutations={
+                                            resultError === null && !isResultPending
+                                                ? data?.displayMutations
+                                                : undefined
+                                        }
+                                        filter={filter}
+                                        granularity={base.granularity}
+                                        proteins={swissModel.proteins}
+                                        variant={variantName}
+                                    />
+                                )}
+                        </div>
+                        {resultError === null && (
+                            <ExcludedMutations
+                                mutations={isResultPending ? undefined : data?.excludedMutations}
+                                backgroundLineages={backgroundLineages.map(({ name }) => name)}
+                                sequenceType={analysis.sequenceType}
+                            />
+                        )}
                     </div>
-                    {resultError === null && (
-                        <ExcludedMutations
-                            mutations={isResultPending ? undefined : data?.excludedMutations}
-                            backgroundLineages={backgroundLineages.map(({ name }) => name)}
-                            sequenceType={analysis.sequenceType}
-                        />
-                    )}
-                </div>
+                </SwissModelLinksProvider>
             )}
         </ModePageLayout>
     );

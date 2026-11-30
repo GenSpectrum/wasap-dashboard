@@ -16,6 +16,8 @@ export type SwissModelMutation = {
 
 /** One row of an annotation project: a stretch of a UniProt protein, its colour and comment. */
 export type SwissModelAnnotation = {
+    /** The mutation it was made from, to link to its row; not uploaded. */
+    mutationCode: string;
     uniprot: string;
     start: number;
     end: number;
@@ -54,6 +56,7 @@ export function toSwissModelAnnotations(
         }
         const position = mutation.position + (protein.offset ?? 0);
         annotations.push({
+            mutationCode: mutation.code,
             uniprot: protein.uniprot,
             start: position,
             end: position,
@@ -131,4 +134,20 @@ export function swissModelProjectUrl(projectId: string): string {
 /** The SWISS-MODEL Repository page of a UniProt protein, with the annotations of the project shown on its structures. */
 export function swissModelProteinUrl(projectId: string, uniprot: string): string {
     return `${REPOSITORY_URL}/uniprot/${encodeURIComponent(uniprot)}?annotations=${encodeURIComponent(projectId)}`;
+}
+
+/**
+ * The SWISS-MODEL Repository page of each annotation's protein, focused on that annotation, by the
+ * code of its mutation.
+ *
+ * SWISS-MODEL numbers the rows of a project from 0 in the order they were uploaded, across all of its
+ * proteins (tried on 2026-11-30), so an annotation's row is its index in `annotations`.
+ */
+export function swissModelMutationUrls(projectId: string, annotations: SwissModelAnnotation[]): Record<string, string> {
+    return Object.fromEntries(
+        annotations.map(({ mutationCode, uniprot }, row) => [
+            mutationCode,
+            `${swissModelProteinUrl(projectId, uniprot)}&annot=${row}`,
+        ]),
+    );
 }
