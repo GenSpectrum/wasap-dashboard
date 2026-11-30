@@ -1,0 +1,92 @@
+import { type FC, useMemo } from 'react';
+
+import { type SwissModelConfig } from '../../../config/organismConfig';
+import { useOverTimeMetadata } from '../../../dataLayer/hooks/analyses/mutationsOverTime';
+import { type RhydbReadFilter } from '../../../dataLayer/queries/filter';
+import { type TemporalGranularity } from '../../../domain/temporal';
+import { type SwissModelMutation } from '../../../externalData/swissModel/swissModelAnnotation';
+import { getHexColorWithinScale } from '../../overTime/ColorScaleSelector';
+import { useBandViewSettings } from '../../overTime/bandViewSettings';
+import { SwissModelStat } from '../../swissModel/SwissModelStat';
+
+type SignatureSwissModelStatProps = {
+    /**
+     * The amino acid mutations of the signature, as the mutations over time show them; `undefined`
+     * while the signature loads or if it failed, which the page shows instead. Without any, no stat.
+     */
+    displayMutations: string[] | undefined;
+    filter: RhydbReadFilter;
+    granularity: TemporalGranularity;
+    proteins: SwissModelConfig['proteins'];
+    variant: string;
+};
+
+/**
+ * The signature's amino acid mutations on their 3D structures at SWISS-MODEL, coloured by their mean
+ * proportion in the wastewater like the mutations over time are. Mutations no read has are left out.
+ */
+export const SignatureSwissModelStat: FC<SignatureSwissModelStatProps> = ({
+    displayMutations,
+    filter,
+    granularity,
+    proteins,
+    variant,
+}) => {
+    const hasMutations = displayMutations !== undefined && displayMutations.length > 0;
+    // The same query as the mutations over time above make, so it comes from the cache.
+    const { data, error } = useOverTimeMetadata(filter, granularity, 'amino acid', displayMutations, hasMutations);
+    // The colours follow the root of the grid's colour scale. A project's colours are fixed at the
+    // upload, so moving the root slider takes the stat back to the upload button (or to the project
+    // kept for that root) right away; see `uploadKeyOf`.
+    const [{ colorScale }] = useBandViewSettings();
+
+    const mutations = useMemo(
+        () =>
+            data?.overallMutations
+                .filter((entry) => entry.count > 0)
+                .map((entry): SwissModelMutation => {
+                    // Rounded, so that new reads that hardly change it still find the kept project
+                    // (see `uploadKeyOf`); the colour is of the rounded proportion too, to match.
+                    const proportion = roundToSignificantDigits(entry.proportion, 2);
+                    return {
+                        mutation: entry.mutation,
+                        color: getHexColorWithinScale(proportion, colorScale),
+                        note: `${roundToSignificantDigits(proportion * 100, 2)}%`,
+                    };
+                }),
+        [data, colorScale],
+    );
+
+    if (!hasMutations) {
+        return null;
+    }
+
+    return (
+        <SwissModelStat
+            mutations={mutations}
+            loadError={error}
+            proteins={proteins}
+            projectTitle={`W-ASAP: ${variant} in wastewater`}
+            colorMeaning='their mean proportion'
+            info={<SignatureSwissModelInfo />}
+        />
+    );
+};
+
+function SignatureSwissModelInfo() {
+    return (
+        <div className='w-96 max-w-full space-y-2 text-sm font-normal text-gray-700'>
+            <p className='text-gray-500 italic'>
+                Create a SWISS-MODEL annotated visualization of the virus proteins. Mutations are colored in the same
+                key used in the tables on this page; using the mean proportion number.
+            </p>
+            <p>Inspect protein visualizations in 3D.</p>
+            <p>SWISS-MODEL annotations stay online for ~7 days.</p>
+        </div>
+    );
+}
+
+/** E.g. 0.03149 to 0.031 with 2 digits; as a number, so that 0.95 shows as 95, not 95.0. */
+export function roundToSignificantDigits(value: number, digits: number): number {
+    return Number(value.toPrecision(digits));
+}

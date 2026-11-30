@@ -1,6 +1,6 @@
 import { type FC } from 'react';
 
-import { type GraphColor, singleGraphColorRGBByName } from '../ui/charts/colors';
+import { ColorsRGB, type GraphColor, singleGraphColorRGBByName } from '../ui/charts/colors';
 import { formatProportion } from '../ui/formatProportion';
 
 export interface ColorScale {
@@ -62,7 +62,20 @@ export const getColorWithinScale = (value: number | undefined, colorScale: Color
         return 'lightgrey';
     }
 
-    const opacity = Math.min(1, Math.max(0, value)) ** (1 / colorScale.root);
-
-    return singleGraphColorRGBByName(colorScale.color, opacity);
+    return singleGraphColorRGBByName(colorScale.color, opacityWithinScale(value, colorScale));
 };
+
+/**
+ * The colour `getColorWithinScale` shows for a proportion on a white background, as an opaque
+ * `#rrggbb`: for places that take no transparency, such as annotations uploaded to SWISS-MODEL.
+ */
+export const getHexColorWithinScale = (value: number, colorScale: ColorScale) => {
+    const opacity = opacityWithinScale(value, colorScale);
+    const channels = ColorsRGB[colorScale.color].map((channel) => Math.round(255 + (channel - 255) * opacity));
+    return `#${channels.map((channel) => channel.toString(16).padStart(2, '0')).join('')}`;
+};
+
+/** How opaque the colour of a proportion is: its `root`-th root, with the proportion clamped to [0, 1]. */
+function opacityWithinScale(value: number, colorScale: ColorScale) {
+    return Math.min(1, Math.max(0, value)) ** (1 / colorScale.root);
+}

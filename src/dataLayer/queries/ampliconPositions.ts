@@ -2,17 +2,13 @@
  * Every covered position's full allele distribution, restricted to reads that cover one anchor
  * position — one `mutations(minProportion := 0)` scan. Coverage is flat across an amplicon with a
  * sharp cliff at its edges, so this also reveals the amplicon's own boundaries for free.
- *
- * `!=` isn't valid SaneQL here ("Expected RightParen but got Not"); negate the exact match instead
- * (`!nucleotideEquals(...)` / `!aminoAcidEquals(...)`).
  */
 
 import { scoped, type RhydbReadFilter } from './filter';
 import { type OverTimeSequenceType, type PositionTarget } from './mutationsOverTime';
 import type { RhydbSchema } from './schema';
 import { unknownSymbol } from '../../domain/symbols';
-import { not } from '../transport/expression';
-import { aminoAcidEquals, nucleotideEquals } from '../transport/functions';
+import { field, str } from '../transport/expression';
 import { type Relation } from '../transport/relation';
 import { readCount, readOptionalText, readText, type RhydbRow } from '../transport/row';
 
@@ -26,8 +22,7 @@ export function ampliconPositionsQuery(
     sequenceType: OverTimeSequenceType,
 ): Relation {
     const unknown = unknownSymbol(sequenceType);
-    const options = { position: anchor.position, symbol: unknown, sequenceName: anchor.sequenceName };
-    const coversAnchor = not(sequenceType === 'nucleotide' ? nucleotideEquals(options) : aminoAcidEquals(options));
+    const coversAnchor = field(anchor.sequenceName).at(anchor.position).neq(str(unknown));
 
     const relation = scoped(schema, filter, coversAnchor);
     const args = { minProportion: 0, sequenceNames: [anchor.sequenceName], fields: AMPLICON_POSITIONS_FIELDS };
