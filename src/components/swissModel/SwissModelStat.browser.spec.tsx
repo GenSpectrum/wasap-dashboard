@@ -80,7 +80,7 @@ describe('SwissModelStat', () => {
         await expect.element(screen.getByText(/None of the mutations/)).toBeInTheDocument();
     });
 
-    it('uploads only on the click and then links to each protein', async () => {
+    it('uploads only on the click and then links to each protein and the project', async () => {
         const fetchMock = answerWithProject('abc123');
         const screen = render(stat({ mutations }));
 
@@ -95,6 +95,9 @@ describe('SwissModelStat', () => {
         await expect
             .element(screen.getByRole('link', { name: 'ORF1a + ORF1b' }))
             .toHaveAttribute('href', 'https://swissmodel.expasy.org/repository/uniprot/P0DTD1?annotations=abc123');
+        await expect
+            .element(screen.getByRole('link', { name: 'Project' }))
+            .toHaveAttribute('href', 'https://swissmodel.expasy.org/repository/annotation/abc123');
         expect(fetchMock).toHaveBeenCalledTimes(1);
         const body = (fetchMock.mock.calls[0] as [string, RequestInit])[1].body as FormData;
         expect(body.get('annotation_data')).toBe(

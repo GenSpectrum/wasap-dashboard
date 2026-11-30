@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import {
     createSwissModelAnnotationProject,
+    swissModelProjectUrl,
     swissModelProteinUrl,
     toAnnotationData,
     toSwissModelAnnotations,
@@ -98,6 +99,10 @@ describe('createSwissModelAnnotationProject', () => {
 
         await expect(createSwissModelAnnotationProject('t', 'd')).rejects.toThrow('no project ID');
     });
+});
+
+test('swissModelProjectUrl is the project’s page', () => {
+    expect(swissModelProjectUrl('abc123')).toBe('https://swissmodel.expasy.org/repository/annotation/abc123');
 });
 
 test('swissModelProteinUrl shows the project’s annotations on the protein', () => {
