@@ -123,6 +123,11 @@ export async function createSwissModelAnnotationProject(
     return parsed.data.project_id;
 }
 
+/** The SWISS-MODEL page of the annotation project: all its annotations, as a table, with links to their proteins. */
+export function swissModelProjectUrl(projectId: string): string {
+    return `${REPOSITORY_URL}/annotation/${encodeURIComponent(projectId)}`;
+}
+
 /** The SWISS-MODEL Repository page of a UniProt protein, with the annotations of the project shown on its structures. */
 export function swissModelProteinUrl(projectId: string, uniprot: string): string {
     return `${REPOSITORY_URL}/uniprot/${encodeURIComponent(uniprot)}?annotations=${encodeURIComponent(projectId)}`;

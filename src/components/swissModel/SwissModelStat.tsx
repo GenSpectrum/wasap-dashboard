@@ -3,6 +3,7 @@ import { type FC, type ReactNode, useMemo } from 'react';
 import { useSwissModelProject } from './useSwissModelProject';
 import { type SwissModelConfig } from '../../config/organismConfig';
 import {
+    swissModelProjectUrl,
     swissModelProteinUrl,
     toSwissModelAnnotations,
     type SwissModelMutation,
@@ -75,6 +76,19 @@ export const SwissModelStat: FC<SwissModelStatProps> = ({
                                         </a>
                                     </li>
                                 ))}
+                                {/* Set apart from the proteins: it has all of the mutations, as a table. */}
+                                <li className='border-l border-stone-300 pl-3'>
+                                    <a
+                                        className='link inline-flex items-center gap-1'
+                                        href={swissModelProjectUrl(projectId)}
+                                        target='_blank'
+                                        rel='noopener noreferrer'
+                                        title='All the mutations and their proteins at SWISS-MODEL'
+                                    >
+                                        Project
+                                        <span className='iconify mdi--open-in-new size-4' />
+                                    </a>
+                                </li>
                             </ul>
                         </div>
                     ) : (
