@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Link, type To } from 'react-router-dom';
 
-import { byPosition, distinguishingMutations, signatureOverlap } from './signatureOverlap';
+import { byPosition, distinguishingMutations, signatureOverlap, type SignatureOverlap } from './signatureOverlap';
 import { HoverTooltip } from '../../ui/HoverTooltip';
 
 /**
@@ -21,7 +21,7 @@ export function SignatureOverlapTable({
     manualModeLink?: (mutations: string[]) => To;
 }) {
     const overlap = useMemo(() => signatureOverlap(signatures), [signatures]);
-    const { lineages, sizes, unique, shared, distinguishing } = overlap;
+    const { lineages, sizes, unique } = overlap;
 
     return (
         <div className='flex flex-col gap-3'>
@@ -49,73 +49,13 @@ export function SignatureOverlapTable({
                                     <td key={column} className='p-px' />
                                 ) : (
                                     <td key={column} className='p-px'>
-                                        <HoverTooltip
-                                            focusable
-                                            className='flex h-7 min-w-12 items-center justify-center tabular-nums'
-                                            content={
-                                                <PairDetails
-                                                    a={row}
-                                                    b={column}
-                                                    shared={shared[i][j]}
-                                                    onlyA={sizes[i] - shared[i][j]}
-                                                    onlyB={sizes[j] - shared[i][j]}
-                                                    clickable={manualModeLink !== undefined && distinguishing[i][j] > 0}
-                                                />
-                                            }
-                                        >
-                                            {manualModeLink !== undefined && distinguishing[i][j] > 0 ? (
-                                                <Link
-                                                    to={manualModeLink(distinguishingMutations(overlap, i, j))}
-                                                    aria-label={`See the mutations that distinguish ${row} and ${column} over time in the manual mode`}
-                                                    className='flex h-full w-full items-center justify-center hover:underline'
-                                                    style={cellStyle(distinguishing[i][j])}
-                                                >
-                                                    {distinguishing[i][j]}
-                                                </Link>
-                                            ) : (
-                                                <span
-                                                    className='flex h-full w-full items-center justify-center'
-                                                    style={cellStyle(distinguishing[i][j])}
-                                                >
-                                                    {distinguishing[i][j]}
-                                                </span>
-                                            )}
-                                        </HoverTooltip>
+                                        <PairCell overlap={overlap} i={i} j={j} manualModeLink={manualModeLink} />
                                     </td>
                                 ),
                             )}
                             <td className='pr-2 pl-3 tabular-nums'>{sizes[i]}</td>
                             <td className='px-2'>
-                                <HoverTooltip
-                                    focusable
-                                    className='tabular-nums'
-                                    content={
-                                        unique[i].length === 0 ? (
-                                            `Every mutation of ${row} is also in another lineage of the panel.`
-                                        ) : (
-                                            <>
-                                                <MutationList title={`Only in ${row}:`} mutations={unique[i]} />
-                                                {manualModeLink !== undefined && (
-                                                    <p className='mt-2 text-xs text-gray-500 italic'>
-                                                        Click to see them over time.
-                                                    </p>
-                                                )}
-                                            </>
-                                        )
-                                    }
-                                >
-                                    {manualModeLink !== undefined && unique[i].length > 0 ? (
-                                        <Link
-                                            to={manualModeLink(byPosition(unique[i]))}
-                                            aria-label={`See the mutations only ${row} has over time in the manual mode`}
-                                            className='underline decoration-dotted underline-offset-2 hover:decoration-solid'
-                                        >
-                                            {unique[i].length}
-                                        </Link>
-                                    ) : (
-                                        unique[i].length
-                                    )}
-                                </HoverTooltip>
+                                <UniqueCount lineage={row} unique={unique[i]} manualModeLink={manualModeLink} />
                             </td>
                         </tr>
                     ))}
@@ -123,6 +63,97 @@ export function SignatureOverlapTable({
             </table>
             <Legend />
         </div>
+    );
+}
+
+function PairCell({
+    overlap,
+    i,
+    j,
+    manualModeLink,
+}: {
+    overlap: SignatureOverlap;
+    i: number;
+    j: number;
+    manualModeLink?: (mutations: string[]) => To;
+}) {
+    const { lineages, sizes, shared, distinguishing } = overlap;
+    const [a, b] = [lineages[i], lineages[j]];
+    const clickable = manualModeLink !== undefined && distinguishing[i][j] > 0;
+    return (
+        <HoverTooltip
+            focusable
+            className='flex h-7 min-w-12 items-center justify-center tabular-nums'
+            content={
+                <PairDetails
+                    a={a}
+                    b={b}
+                    shared={shared[i][j]}
+                    onlyA={sizes[i] - shared[i][j]}
+                    onlyB={sizes[j] - shared[i][j]}
+                    clickable={clickable}
+                />
+            }
+        >
+            {clickable ? (
+                <Link
+                    to={manualModeLink(distinguishingMutations(overlap, i, j))}
+                    aria-label={`See the mutations that distinguish ${a} and ${b} over time in the manual mode`}
+                    className='flex h-full w-full items-center justify-center hover:underline'
+                    style={cellStyle(distinguishing[i][j])}
+                >
+                    {distinguishing[i][j]}
+                </Link>
+            ) : (
+                <span
+                    className='flex h-full w-full items-center justify-center'
+                    style={cellStyle(distinguishing[i][j])}
+                >
+                    {distinguishing[i][j]}
+                </span>
+            )}
+        </HoverTooltip>
+    );
+}
+
+function UniqueCount({
+    lineage,
+    unique,
+    manualModeLink,
+}: {
+    lineage: string;
+    unique: string[];
+    manualModeLink?: (mutations: string[]) => To;
+}) {
+    return (
+        <HoverTooltip
+            focusable
+            className='tabular-nums'
+            content={
+                unique.length === 0 ? (
+                    `Every mutation of ${lineage} is also in another lineage of the panel.`
+                ) : (
+                    <>
+                        <MutationList title={`Only in ${lineage}:`} mutations={unique} />
+                        {manualModeLink !== undefined && (
+                            <p className='mt-2 text-xs text-gray-500 italic'>Click to see them over time.</p>
+                        )}
+                    </>
+                )
+            }
+        >
+            {manualModeLink !== undefined && unique.length > 0 ? (
+                <Link
+                    to={manualModeLink(byPosition(unique))}
+                    aria-label={`See the mutations only ${lineage} has over time in the manual mode`}
+                    className='underline decoration-dotted underline-offset-2 hover:decoration-solid'
+                >
+                    {unique.length}
+                </Link>
+            ) : (
+                unique.length
+            )}
+        </HoverTooltip>
     );
 }
 
