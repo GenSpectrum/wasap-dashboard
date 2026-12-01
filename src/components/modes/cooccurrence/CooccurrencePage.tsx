@@ -1,9 +1,11 @@
 import { useMemo } from 'react';
 import { type To } from 'react-router-dom';
 
+import { AmpliconMap } from './AmpliconMap';
 import { CooccurrenceFilter } from './CooccurrenceFilter';
 import { CooccurrenceResult } from './CooccurrenceResult';
 import { isModeEnabled, type OrganismConfigFor } from '../../../config/organismConfig';
+import { canPickAmplicons } from '../../../externalData/fileBased/amplicons/ampliconAnchors';
 import { type Amplicon } from '../../../externalData/fileBased/amplicons/primerBed';
 import { ampliconAnchor } from '../../../externalData/fileBased/amplicons/samplingPositions';
 import { useAmplicons } from '../../../externalData/fileBased/amplicons/useAmplicons';
@@ -87,6 +89,18 @@ export function CooccurrencePage({ config }: { config: OrganismConfigFor<'cooccu
               })
         : undefined;
 
+    // The amplicon map picks the amplicon straight into the URL, bypassing the filter panel's
+    // draft. The sidebar remounts on the new analysis (see `FilterSidebar`), so it shows the pick too,
+    // but drops any edits there that weren't applied yet.
+    const pickAmplicon = (anchorPosition: string) =>
+        setPageState((previous) => ({ ...previous, analysis: { ...previous.analysis, anchorPosition } }));
+    const genomeAnnotationUrl = config.lineageTree?.genomeAnnotationUrl;
+    const ampliconsToPick =
+        effectivePositionSource(analysis) === 'amplicon' &&
+        canPickAmplicons(analysis.sequenceType, config.amplicons, genomeAnnotationUrl)
+            ? config.amplicons
+            : undefined;
+
     return (
         <ModePageLayout
             mode='cooccurrence'
@@ -109,6 +123,15 @@ export function CooccurrencePage({ config }: { config: OrganismConfigFor<'cooccu
                 </FilterSidebar>
             }
         >
+            {ampliconsToPick !== undefined && (
+                <AmpliconMap
+                    amplicons={ampliconsToPick}
+                    genomeAnnotationUrl={genomeAnnotationUrl}
+                    sequenceType={analysis.sequenceType}
+                    anchorPosition={analysis.anchorPosition}
+                    onSelect={pickAmplicon}
+                />
+            )}
             {isDefaultAmpliconPending ? undefined : isNothingSelected(analysis) ? (
                 <NothingSelected title='No positions selected'>
                     {effectivePositionSource(analysis) === 'amplicon'
