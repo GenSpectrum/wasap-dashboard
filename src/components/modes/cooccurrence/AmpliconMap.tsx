@@ -5,16 +5,21 @@ import { ampliconWithAnchor } from '../../../externalData/fileBased/amplicons/am
 import { type AmpliconsConfig } from '../../../externalData/fileBased/amplicons/ampliconsConfig';
 import { type Amplicon } from '../../../externalData/fileBased/amplicons/primerBed';
 import { useAmpliconAnchors } from '../../../externalData/fileBased/amplicons/useAmpliconAnchors';
+import { type GeneRange } from '../../../externalData/fileBased/genome/geneAnnotation';
+import { useGeneAnnotation } from '../../../externalData/fileBased/genome/useGeneAnnotation';
 
 // In CSS px: the map is HTML, laid out in percentages of its width, so only the positions along the
 // genome stretch with it. The heights and the text stay the page's sizes.
 const POOL_ROW_HEIGHT = 12;
-/** Between the pools' rows. */
+const GENE_ROW_HEIGHT = 18;
+/** Between the rows: the pools' and the genes'. */
 const ROW_GAP = 3;
 /** Between neighbouring amplicons of a pool, half of it taken off each side. */
 const AMPLICON_GAP = 1;
 /** That an amplicon's number needs: two digits at 9px, with a little room. */
 const AMPLICON_NUMBER_WIDTH = 12;
+/** That a gene's name needs: about 6.2px a character at 10px, medium, plus a little room. */
+const geneLabelWidth = (name: string) => name.length * 6.2 + 4;
 
 /**
  * The colours of an amplicon. Flat, without a frame: the gap between neighbours (`AMPLICON_GAP`)
@@ -28,7 +33,25 @@ const AMPLICON_COLORS = {
 };
 
 /**
- * The primer scheme drawn along the genome, with the picked amplicon highlighted.
+ * Cycled through along the genome, so neighbouring genes tell apart: Paul Tol's "muted" palette,
+ * slightly lightened, as in the mock-up of GenSpectrum/wasap-dashboard#180. The name is white on the
+ * dark ones. Literal, for Tailwind to find.
+ */
+const GENE_COLORS = [
+    { bar: 'bg-[#5b4e9a]', label: 'text-white' }, // indigo
+    { bar: 'bg-[#458e5c]', label: 'text-white' }, // green
+    { bar: 'bg-[#9dd3ef]', label: 'text-stone-900' }, // cyan
+    { bar: 'bg-[#69b6a9]', label: 'text-stone-900' }, // teal
+    { bar: 'bg-[#aaaa5f]', label: 'text-stone-900' }, // olive
+    { bar: 'bg-[#e2d492]', label: 'text-stone-900' }, // sand
+    { bar: 'bg-[#d3828f]', label: 'text-stone-900' }, // rose
+    { bar: 'bg-[#9b5075]', label: 'text-white' }, // wine
+    { bar: 'bg-[#b668a9]', label: 'text-white' }, // purple
+];
+
+/**
+ * The primer scheme drawn along the genome, with the picked amplicon highlighted, above the genes
+ * when there is a gene annotation.
  *
  * The amplicons are found by the anchor of the sequence type, as in the filter panel's select (see
  * `useAmpliconAnchors`). An amplicon that can't be anchored on (no coding region under it, in the
@@ -47,6 +70,8 @@ export function AmpliconMap({
     anchorPosition: string | undefined;
 }) {
     const anchors = useAmpliconAnchors(ampliconsConfig, genomeAnnotationUrl, sequenceType);
+    // To draw, for either sequence type; the same query as the amino-acid anchors', so loaded once.
+    const genes = useGeneAnnotation(genomeAnnotationUrl);
 
     if (anchors.status === 'pending') {
         return (
@@ -68,6 +93,7 @@ export function AmpliconMap({
         <MapBox>
             <AmpliconTrack
                 amplicons={amplicons}
+                genes={genes.data}
                 selected={ampliconWithAnchor(anchorPosition, amplicons, toAnchor)}
                 toAnchor={(amplicon) => toAnchor(amplicon, amplicons)}
             />
@@ -78,10 +104,13 @@ export function AmpliconMap({
 /** The drawing itself, without the loading (exported for tests). */
 export function AmpliconTrack({
     amplicons,
+    genes,
     selected,
     toAnchor,
 }: {
     amplicons: Amplicon[];
+    /** Drawn under the amplicons; none without (or while loading or failed to). */
+    genes: GeneRange[] | undefined;
     selected: Amplicon | undefined;
     toAnchor: (amplicon: Amplicon) => string | null;
 }) {
@@ -89,11 +118,14 @@ export function AmpliconTrack({
     const chrom = amplicons[0]?.chrom;
     const onChrom = amplicons.filter((amplicon) => amplicon.chrom === chrom);
     const pools = [...new Set(onChrom.map(({ pool }) => pool))].sort();
-    const genomeLength = Math.max(...onChrom.map(({ end }) => end));
+    const genomeLength = Math.max(...onChrom.map(({ end }) => end), ...(genes ?? []).map(({ end }) => end));
     const percent = (position: number) => ((position - 1) / genomeLength) * 100;
 
+    // The amplicons on top, the genes below them.
     const poolY = (pool: string) => pools.indexOf(pool) * (POOL_ROW_HEIGHT + ROW_GAP);
-    const height = pools.length * (POOL_ROW_HEIGHT + ROW_GAP) - ROW_GAP;
+    const geneY = pools.length * (POOL_ROW_HEIGHT + ROW_GAP);
+    const height = geneY + (genes !== undefined ? GENE_ROW_HEIGHT : -ROW_GAP);
+    const genesInOrder = [...(genes ?? [])].sort((a, b) => a.start - b.start);
 
     // The amplicons' numbers show all or none, so that they don't drop out one by one as the window
     // narrows: only while the narrowest amplicon has room for one.
@@ -131,6 +163,32 @@ export function AmpliconTrack({
                         }}
                     >
                         {showNumbers && <span className='text-[9px] leading-none'>{amplicon.number}</span>}
+                    </div>
+                );
+            })}
+            {genesInOrder.map((gene, index) => {
+                const left = percent(gene.start);
+                const width = percent(gene.end) - left;
+                const colors = GENE_COLORS[index % GENE_COLORS.length];
+                // Named only where its bar has room for it, else only in the tooltip.
+                const showName = trackWidth !== undefined && (width / 100) * trackWidth >= geneLabelWidth(gene.name);
+                return (
+                    <div
+                        key={gene.name}
+                        title={gene.name}
+                        className={`absolute flex items-center justify-center overflow-hidden ${colors.bar}`}
+                        style={{
+                            left: `${left}%`,
+                            width: `${width}%`,
+                            top: `${geneY}px`,
+                            height: `${GENE_ROW_HEIGHT}px`,
+                        }}
+                    >
+                        {showName && (
+                            <span className={`text-[10px] leading-none font-medium whitespace-nowrap ${colors.label}`}>
+                                {gene.name}
+                            </span>
+                        )}
                     </div>
                 );
             })}
