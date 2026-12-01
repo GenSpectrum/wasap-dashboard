@@ -102,6 +102,16 @@ export const organismConfigBaseSchema = z.object({
      */
     linkTemplate: linkTemplateSchema,
 
+    /**
+     * Where people see this organism's dashboard publicly, with the placeholder `{{path}}` for the
+     * page's path, search and hash (base path included), e.g.
+     * `https://wise.ethz.ch/?page=viruses/sequencing/covid#{{path}}` when it is shown in a frame of
+     * WISE, which loads the path after `#` in the frame (see `embedding.ts`). Used to link uploads to
+     * other sites, like SWISS-MODEL's, back to the page they were made on. Optional: without it, e.g.
+     * on dev servers and previews, whose address shouldn't be published, there are no such links.
+     */
+    publicUrlTemplate: z.string().includes('{{path}}').optional(),
+
     lapisBaseUrl: z.string(),
 
     /**

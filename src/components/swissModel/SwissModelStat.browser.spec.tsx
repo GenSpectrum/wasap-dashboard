@@ -33,7 +33,7 @@ function withQueryClient(children: ReactNode) {
     return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
 }
 
-function stat(props: { mutations: SwissModelMutation[] | undefined; loadError?: Error | null }) {
+function stat(props: { mutations: SwissModelMutation[] | undefined; loadError?: Error | null; sourceUrl?: string }) {
     return withQueryClient(
         <SwissModelStat
             proteins={proteins}
@@ -107,6 +107,26 @@ describe('SwissModelStat', () => {
             'P0DTC2\t501\t501\t#332288\tS:N501Y (95%)\n' +
                 'P0DTD1\t3\t3\t#332288\tORF1a:A3V (12%)\n' +
                 'P0DTD1\t4411\t4411\t#332288\tORF1b:P10L (3.1%)',
+        );
+    });
+
+    it('links each annotation back to the page it was made on', async () => {
+        const fetchMock = answerWithProject('abc123');
+        const screen = render(
+            stat({
+                mutations: mutations.slice(0, 2),
+                sourceUrl: 'https://wise.ethz.ch/?page=viruses/sequencing/covid#/covid/variantExplorer?genes=S,N',
+            }),
+        );
+
+        await screen.getByRole('button', uploadButton).click();
+
+        await expect.element(screen.getByRole('link', { name: 'Project' })).toBeInTheDocument();
+        const body = (fetchMock.mock.calls[0] as [string, RequestInit])[1].body as FormData;
+        const reference = 'https://wise.ethz.ch/?page=viruses/sequencing/covid#/covid/variantExplorer?genes=S%2CN';
+        expect(body.get('annotation_data')).toBe(
+            `P0DTC2\t501\t501\t#332288\t${reference}\tS:N501Y (95%)\n` +
+                `P0DTD1\t3\t3\t#332288\t${reference}\tORF1a:A3V (12%)`,
         );
     });
 

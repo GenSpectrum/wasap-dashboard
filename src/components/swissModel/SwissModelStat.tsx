@@ -26,6 +26,8 @@ type SwissModelStatProps = {
     colorMeaning: string;
     /** Shown on hover over an info icon next to the title. */
     info?: ReactNode;
+    /** The public URL of the page, which the annotations link back to; without it, they don't. */
+    sourceUrl?: string;
 };
 
 /**
@@ -44,12 +46,13 @@ export const SwissModelStat: FC<SwissModelStatProps> = ({
     projectTitle,
     colorMeaning,
     info,
+    sourceUrl,
 }) => {
     const { annotations, proteins: usedProteins } = useMemo(
         () => toSwissModelAnnotations(mutations ?? [], proteins),
         [mutations, proteins],
     );
-    const { projectId, upload, isUploading, error } = useSwissModelProject(projectTitle, annotations);
+    const { projectId, upload, isUploading, error } = useSwissModelProject(projectTitle, annotations, sourceUrl);
     useProvideSwissModelLinks(
         useMemo(
             () => (projectId === undefined ? undefined : swissModelMutationUrls(projectId, annotations)),
