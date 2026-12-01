@@ -1,6 +1,6 @@
 import { flip, offset, shift } from '@floating-ui/dom';
 import { type Placement } from '@floating-ui/utils';
-import { useRef, useState, type Dispatch, type ReactNode, type RefObject, type SetStateAction } from 'react';
+import { useEffect, useRef, useState, type Dispatch, type ReactNode, type RefObject, type SetStateAction } from 'react';
 import { createPortal } from 'react-dom';
 
 import { useCloseOnEsc, useFloatingUi } from './floatingUiHooks';
@@ -14,33 +14,53 @@ const TOOLTIP_MIDDLEWARE = [offset(4), flip(), shift({ padding: 8 })];
  * The content is only rendered while it is shown. It is positioned `fixed`, so a container that
  * scrolls or clips its overflow doesn't cut it off, and moved back into view at the edge of the
  * window. With `focusable`, the children can be focused themselves (for children without anything
- * focusable in them, such as plain text).
+ * focusable in them, such as plain text). With `interactive`, it closes a moment after the mouse
+ * leaves, and stays open while the mouse is over the content, so that links in it can be clicked.
  */
 export function HoverTooltip({
     content,
     placement = 'bottom',
     focusable = false,
+    interactive = false,
     className,
     children,
 }: {
     content: ReactNode;
     placement?: Placement;
     focusable?: boolean;
+    interactive?: boolean;
     className?: string;
     children: ReactNode;
 }) {
     const [isOpen, setIsOpen] = useState(false);
     const referenceRef = useRef<HTMLDivElement>(null);
+    const closeTimeoutRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+    useEffect(() => () => clearTimeout(closeTimeoutRef.current), []);
+
+    // The content is a React child of this div, though rendered into the body, so entering it
+    // counts as entering the div and cancels the close.
+    const open = () => {
+        clearTimeout(closeTimeoutRef.current);
+        setIsOpen(true);
+    };
+    const close = () => {
+        clearTimeout(closeTimeoutRef.current);
+        if (interactive) {
+            closeTimeoutRef.current = setTimeout(() => setIsOpen(false), 150);
+        } else {
+            setIsOpen(false);
+        }
+    };
 
     return (
         <div
             ref={referenceRef}
             className={className}
             tabIndex={focusable ? 0 : undefined}
-            onMouseEnter={() => setIsOpen(true)}
-            onMouseLeave={() => setIsOpen(false)}
-            onFocus={() => setIsOpen(true)}
-            onBlur={() => setIsOpen(false)}
+            onMouseEnter={open}
+            onMouseLeave={close}
+            onFocus={open}
+            onBlur={close}
         >
             {children}
             {isOpen && (
