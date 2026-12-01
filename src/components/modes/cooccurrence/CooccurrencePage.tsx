@@ -19,6 +19,9 @@ import { ModePageLayout } from '../../layout/ModePageLayout';
 import { NothingSelected } from '../../layout/NothingSelected';
 import { useOrganismLayoutContext } from '../../layout/OrganismLayout';
 import { useRhydbReadFilter } from '../../layout/useRhydbReadFilter';
+import { TitledPanel } from '../../ui/TitledPanel';
+import { LineagePanelTree } from '../deconvolution/LineagePanelTree';
+import { lineageColors } from '../deconvolution/lineageColors';
 
 function isNothingSelected(analysis: CooccurrenceAnalysis): boolean {
     return effectivePositionSource(analysis) === 'amplicon'
@@ -73,6 +76,8 @@ export function CooccurrencePage({ config }: { config: OrganismConfigFor<'cooccu
     const { analysis, isPending: isDefaultAmpliconPending } = useWithDefaultAmplicon(urlAnalysis, config);
     const { lineageTree } = useOrganismLayoutContext();
     const { filter, isPending: isFilterPending } = useRhydbReadFilter(base.locationNames);
+    const panel = useMemo(() => analysis.panel ?? [], [analysis.panel]);
+    const panelColors = useMemo(() => lineageColors(panel), [panel]);
 
     // Opens a row's mutations in the manual mode, to see them over time there.
     const manualModeLink = isModeEnabled(config, 'manual')
@@ -151,6 +156,16 @@ export function CooccurrencePage({ config }: { config: OrganismConfigFor<'cooccu
                     amplicons={config.amplicons}
                     genomeAnnotationUrl={config.lineageTree?.genomeAnnotationUrl}
                 />
+            )}
+            {lineageTree !== undefined && panel.length > 0 && (
+                <TitledPanel title='Lineage tree'>
+                    <LineagePanelTree
+                        lineageTree={lineageTree}
+                        panel={panel}
+                        colors={panelColors}
+                        lineageLink={variantModeLink}
+                    />
+                </TitledPanel>
             )}
         </ModePageLayout>
     );
