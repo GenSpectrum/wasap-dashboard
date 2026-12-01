@@ -1,9 +1,11 @@
 import { useMemo } from 'react';
 import { type To } from 'react-router-dom';
 
+import { AmpliconMap } from './AmpliconMap';
 import { CooccurrenceFilter } from './CooccurrenceFilter';
 import { CooccurrenceResult } from './CooccurrenceResult';
 import { isModeEnabled, type OrganismConfigFor } from '../../../config/organismConfig';
+import { canPickAmplicons } from '../../../externalData/fileBased/amplicons/ampliconAnchors';
 import { type Amplicon } from '../../../externalData/fileBased/amplicons/primerBed';
 import { ampliconAnchor } from '../../../externalData/fileBased/amplicons/samplingPositions';
 import { useAmplicons } from '../../../externalData/fileBased/amplicons/useAmplicons';
@@ -87,6 +89,13 @@ export function CooccurrencePage({ config }: { config: OrganismConfigFor<'cooccu
               })
         : undefined;
 
+    const genomeAnnotationUrl = config.lineageTree?.genomeAnnotationUrl;
+    const ampliconsToPick =
+        effectivePositionSource(analysis) === 'amplicon' &&
+        canPickAmplicons(analysis.sequenceType, config.amplicons, genomeAnnotationUrl)
+            ? config.amplicons
+            : undefined;
+
     return (
         <ModePageLayout
             mode='cooccurrence'
@@ -109,6 +118,14 @@ export function CooccurrencePage({ config }: { config: OrganismConfigFor<'cooccu
                 </FilterSidebar>
             }
         >
+            {ampliconsToPick !== undefined && (
+                <AmpliconMap
+                    amplicons={ampliconsToPick}
+                    genomeAnnotationUrl={genomeAnnotationUrl}
+                    sequenceType={analysis.sequenceType}
+                    anchorPosition={analysis.anchorPosition}
+                />
+            )}
             {isDefaultAmpliconPending ? undefined : isNothingSelected(analysis) ? (
                 <NothingSelected title='No positions selected'>
                     {effectivePositionSource(analysis) === 'amplicon'
