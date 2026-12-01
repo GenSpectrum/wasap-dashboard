@@ -76,21 +76,33 @@ export function toSwissModelAnnotations(
 
 /**
  * The `annotation_data` SWISS-MODEL takes: one tab-separated line per annotation, of the UniProt
- * accession, start, end, colour and comment, without the optional reference column.
- *
- * TODO Maybe link each annotation back to the dashboard, in the reference column between colour and
- * comment. Not `window.location.href`: uploads from a dev server or preview would publish its
- * address. The dashboard's public URL would have to come from the config, and without it there'd be
- * no link.
+ * accession, start, end, colour, reference and comment. The reference is a link SWISS-MODEL shows
+ * with the annotation; each line gets `reference`, e.g. the page the annotations were made on.
+ * Without it, the optional reference column is left out.
  */
-export function toAnnotationData(annotations: SwissModelAnnotation[]): string {
+export function toAnnotationData(annotations: SwissModelAnnotation[], reference?: string): string {
     return annotations
         .map(({ uniprot, start, end, color, comment }) =>
-            // SWISS-MODEL splits columns at tabs and commas: one in the comment would make it a
-            // reference and the rest the comment.
-            [uniprot, start, end, color, comment.replace(/[\s,]+/g, ' ')].join('\t'),
+            [
+                uniprot,
+                start,
+                end,
+                color,
+                ...(reference === undefined ? [] : [escapeReference(reference)]),
+                // SWISS-MODEL splits columns at tabs and commas: one in the comment would make it a
+                // reference and the rest the comment.
+                comment.replace(/[\s,]+/g, ' '),
+            ].join('\t'),
         )
         .join('\n');
+}
+
+/**
+ * The URL with what SWISS-MODEL would split columns at, commas and whitespace, percent-encoded, which
+ * leaves it the same URL: in the page's filters, which have commas in lists, they are read decoded.
+ */
+function escapeReference(url: string): string {
+    return url.replace(/[\s,]/g, (character) => encodeURIComponent(character));
 }
 
 const createProjectResponseSchema = z.object({

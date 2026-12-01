@@ -83,6 +83,28 @@ describe('toAnnotationData', () => {
     });
 });
 
+describe('toAnnotationData with a reference', () => {
+    test('puts it between the colour and the comment, with commas and whitespace encoded', () => {
+        const data = toAnnotationData(
+            [
+                {
+                    mutationCode: 'S:N501Y',
+                    uniprot: 'P0DTC2',
+                    start: 501,
+                    end: 501,
+                    color: '#332288',
+                    comment: 'S:N501Y',
+                },
+            ],
+            'https://example.org/?page=a#/covid/variantExplorer?genes=S,N&name=a b',
+        );
+
+        expect(data).toBe(
+            'P0DTC2\t501\t501\t#332288\thttps://example.org/?page=a#/covid/variantExplorer?genes=S%2CN&name=a%20b\tS:N501Y',
+        );
+    });
+});
+
 describe('createSwissModelAnnotationProject', () => {
     afterEach(() => {
         vi.unstubAllGlobals();

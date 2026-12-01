@@ -222,6 +222,7 @@ export function VariantExplorerPage({ config }: { config: OrganismConfigFor<'var
                                         granularity={base.granularity}
                                         proteins={swissModel.proteins}
                                         variant={variantName}
+                                        publicUrlTemplate={config.publicUrlTemplate}
                                     />
                                 )}
                         </div>
