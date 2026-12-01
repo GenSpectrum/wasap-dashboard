@@ -1,8 +1,11 @@
 import { type FC, type ReactNode, useMemo } from 'react';
 
+import { useProvideSwissModelLinks } from './SwissModelLinksContext';
 import { useSwissModelProject } from './useSwissModelProject';
 import { type SwissModelConfig } from '../../config/organismConfig';
 import {
+    swissModelMutationUrls,
+    swissModelProjectUrl,
     swissModelProteinUrl,
     toSwissModelAnnotations,
     type SwissModelMutation,
@@ -23,6 +26,8 @@ type SwissModelStatProps = {
     colorMeaning: string;
     /** Shown on hover over an info icon next to the title. */
     info?: ReactNode;
+    /** The public URL of the page, which the annotations link back to; without it, they don't. */
+    sourceUrl?: string;
 };
 
 /**
@@ -31,6 +36,8 @@ type SwissModelStatProps = {
  * upload only happens on the click, and the project is kept in local storage until shortly before
  * SWISS-MODEL deletes it (`swissModelProjectCache`): the same mutations again show it rather than make
  * another one. Once the mutations change, the button is back to upload them.
+ *
+ * Inside a `SwissModelLinksProvider`, the mutations on the page link to their rows of the project too.
  */
 export const SwissModelStat: FC<SwissModelStatProps> = ({
     mutations,
@@ -39,12 +46,19 @@ export const SwissModelStat: FC<SwissModelStatProps> = ({
     projectTitle,
     colorMeaning,
     info,
+    sourceUrl,
 }) => {
     const { annotations, proteins: usedProteins } = useMemo(
         () => toSwissModelAnnotations(mutations ?? [], proteins),
         [mutations, proteins],
     );
-    const { projectId, upload, isUploading, error } = useSwissModelProject(projectTitle, annotations);
+    const { projectId, upload, isUploading, error } = useSwissModelProject(projectTitle, annotations, sourceUrl);
+    useProvideSwissModelLinks(
+        useMemo(
+            () => (projectId === undefined ? undefined : swissModelMutationUrls(projectId, annotations)),
+            [projectId, annotations],
+        ),
+    );
 
     const count = annotations.length;
 
@@ -75,6 +89,19 @@ export const SwissModelStat: FC<SwissModelStatProps> = ({
                                         </a>
                                     </li>
                                 ))}
+                                {/* Set apart from the proteins: it has all of the mutations, as a table. */}
+                                <li className='border-l border-stone-300 pl-3'>
+                                    <a
+                                        className='link inline-flex items-center gap-1'
+                                        href={swissModelProjectUrl(projectId)}
+                                        target='_blank'
+                                        rel='noopener noreferrer'
+                                        title='All the mutations and their proteins at SWISS-MODEL'
+                                    >
+                                        Project
+                                        <span className='iconify mdi--open-in-new size-4' />
+                                    </a>
+                                </li>
                             </ul>
                         </div>
                     ) : (

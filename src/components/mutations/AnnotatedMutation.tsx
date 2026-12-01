@@ -4,8 +4,10 @@ import { Fragment, type FC } from 'react';
 import { useMutationAnnotationsProvider } from './MutationAnnotationsContext';
 import { useMutationLinkProvider } from './MutationLinkTemplateContext';
 import { type Deletion, type Substitution, type SequenceType } from '../../domain/mutations';
+import { useSwissModelLink } from '../swissModel/SwissModelLinksContext';
 import { InfoHeadline1, InfoHeadline2, InfoParagraph } from '../ui/Info';
 import { Modal } from '../ui/Modal';
+import { SwissModelLogo } from '../ui/icons/SwissModelLogo';
 
 // The dashboard may be embedded in an iframe, so links in annotation descriptions open in a new tab.
 DOMPurify.addHook('afterSanitizeAttributes', (node) => {
@@ -25,6 +27,7 @@ export const AnnotatedMutation: FC<AnnotatedMutationProps> = ({ mutation, sequen
     const linkProvider = useMutationLinkProvider();
 
     const link = linkProvider(mutation, sequenceType);
+    const swissModelLink = useSwissModelLink(mutation.code);
     let innerLabel = <>{mutation.code}</>;
     if (link !== undefined) {
         innerLabel = (
@@ -39,10 +42,31 @@ export const AnnotatedMutation: FC<AnnotatedMutationProps> = ({ mutation, sequen
         );
     }
 
+    // After the annotations' symbols, as one more of them.
+    const swissModelSup = swissModelLink !== undefined && (
+        <sup>
+            <a
+                className='ml-0.5 inline-block opacity-80 hover:opacity-100'
+                href={swissModelLink}
+                target='_blank'
+                rel='noopener noreferrer'
+                title={`${mutation.code} on the 3D structure at SWISS-MODEL`}
+                aria-label={`${mutation.code} at SWISS-MODEL`}
+            >
+                <SwissModelLogo className='size-2.5' />
+            </a>
+        </sup>
+    );
+
     const mutationAnnotations = annotationsProvider(mutation, sequenceType);
 
     if (mutationAnnotations === undefined || mutationAnnotations.length === 0) {
-        return innerLabel;
+        return (
+            <>
+                {innerLabel}
+                {swissModelSup}
+            </>
+        );
     }
 
     const modalContent = (
@@ -74,6 +98,7 @@ export const AnnotatedMutation: FC<AnnotatedMutationProps> = ({ mutation, sequen
                         ))}
                 </sup>
             </Modal>
+            {swissModelSup}
         </>
     );
 };

@@ -16,6 +16,8 @@ export type SwissModelMutation = {
 
 /** One row of an annotation project: a stretch of a UniProt protein, its colour and comment. */
 export type SwissModelAnnotation = {
+    /** The mutation it was made from, to link to its row; not uploaded. */
+    mutationCode: string;
     uniprot: string;
     start: number;
     end: number;
@@ -54,6 +56,7 @@ export function toSwissModelAnnotations(
         }
         const position = mutation.position + (protein.offset ?? 0);
         annotations.push({
+            mutationCode: mutation.code,
             uniprot: protein.uniprot,
             start: position,
             end: position,
@@ -73,21 +76,33 @@ export function toSwissModelAnnotations(
 
 /**
  * The `annotation_data` SWISS-MODEL takes: one tab-separated line per annotation, of the UniProt
- * accession, start, end, colour and comment, without the optional reference column.
- *
- * TODO Maybe link each annotation back to the dashboard, in the reference column between colour and
- * comment. Not `window.location.href`: uploads from a dev server or preview would publish its
- * address. The dashboard's public URL would have to come from the config, and without it there'd be
- * no link.
+ * accession, start, end, colour, reference and comment. The reference is a link SWISS-MODEL shows
+ * with the annotation; each line gets `reference`, e.g. the page the annotations were made on.
+ * Without it, the optional reference column is left out.
  */
-export function toAnnotationData(annotations: SwissModelAnnotation[]): string {
+export function toAnnotationData(annotations: SwissModelAnnotation[], reference?: string): string {
     return annotations
         .map(({ uniprot, start, end, color, comment }) =>
-            // SWISS-MODEL splits columns at tabs and commas: one in the comment would make it a
-            // reference and the rest the comment.
-            [uniprot, start, end, color, comment.replace(/[\s,]+/g, ' ')].join('\t'),
+            [
+                uniprot,
+                start,
+                end,
+                color,
+                ...(reference === undefined ? [] : [escapeReference(reference)]),
+                // SWISS-MODEL splits columns at tabs and commas: one in the comment would make it a
+                // reference and the rest the comment.
+                comment.replace(/[\s,]+/g, ' '),
+            ].join('\t'),
         )
         .join('\n');
+}
+
+/**
+ * The URL with what SWISS-MODEL would split columns at, commas and whitespace, percent-encoded, which
+ * leaves it the same URL: in the page's filters, which have commas in lists, they are read decoded.
+ */
+function escapeReference(url: string): string {
+    return url.replace(/[\s,]/g, (character) => encodeURIComponent(character));
 }
 
 const createProjectResponseSchema = z.object({
@@ -123,7 +138,28 @@ export async function createSwissModelAnnotationProject(
     return parsed.data.project_id;
 }
 
+/** The SWISS-MODEL page of the annotation project: all its annotations, as a table, with links to their proteins. */
+export function swissModelProjectUrl(projectId: string): string {
+    return `${REPOSITORY_URL}/annotation/${encodeURIComponent(projectId)}`;
+}
+
 /** The SWISS-MODEL Repository page of a UniProt protein, with the annotations of the project shown on its structures. */
 export function swissModelProteinUrl(projectId: string, uniprot: string): string {
     return `${REPOSITORY_URL}/uniprot/${encodeURIComponent(uniprot)}?annotations=${encodeURIComponent(projectId)}`;
+}
+
+/**
+ * The SWISS-MODEL Repository page of each annotation's protein, focused on that annotation, by the
+ * code of its mutation.
+ *
+ * SWISS-MODEL numbers the rows of a project from 0 in the order they were uploaded, across all of its
+ * proteins (tried on 2026-11-30), so an annotation's row is its index in `annotations`.
+ */
+export function swissModelMutationUrls(projectId: string, annotations: SwissModelAnnotation[]): Record<string, string> {
+    return Object.fromEntries(
+        annotations.map(({ mutationCode, uniprot }, row) => [
+            mutationCode,
+            `${swissModelProteinUrl(projectId, uniprot)}&annot=${row}`,
+        ]),
+    );
 }

@@ -2,6 +2,8 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import {
     createSwissModelAnnotationProject,
+    swissModelMutationUrls,
+    swissModelProjectUrl,
     swissModelProteinUrl,
     toAnnotationData,
     toSwissModelAnnotations,
@@ -27,7 +29,14 @@ describe('toSwissModelAnnotations', () => {
         );
 
         expect(annotations).toEqual([
-            { uniprot: 'P0DTC2', start: 501, end: 501, color: '#332288', comment: 'S:N501Y (12%)' },
+            {
+                mutationCode: 'S:N501Y',
+                uniprot: 'P0DTC2',
+                start: 501,
+                end: 501,
+                color: '#332288',
+                comment: 'S:N501Y (12%)',
+            },
         ]);
         expect(used).toEqual([{ uniprot: 'P0DTC2', genes: ['S'] }]);
     });
@@ -59,11 +68,40 @@ describe('toSwissModelAnnotations', () => {
 describe('toAnnotationData', () => {
     test('is a tab-separated line per annotation, without a reference', () => {
         const data = toAnnotationData([
-            { uniprot: 'P0DTC2', start: 501, end: 501, color: '#332288', comment: 'S:N501Y' },
-            { uniprot: 'P0DTC2', start: 484, end: 484, color: '#ffffff', comment: 'S:E484K,\t(1%)' },
+            { mutationCode: 'S:N501Y', uniprot: 'P0DTC2', start: 501, end: 501, color: '#332288', comment: 'S:N501Y' },
+            {
+                mutationCode: 'S:E484K',
+                uniprot: 'P0DTC2',
+                start: 484,
+                end: 484,
+                color: '#ffffff',
+                comment: 'S:E484K,\t(1%)',
+            },
         ]);
 
         expect(data).toBe('P0DTC2\t501\t501\t#332288\tS:N501Y\n' + 'P0DTC2\t484\t484\t#ffffff\tS:E484K (1%)');
+    });
+});
+
+describe('toAnnotationData with a reference', () => {
+    test('puts it between the colour and the comment, with commas and whitespace encoded', () => {
+        const data = toAnnotationData(
+            [
+                {
+                    mutationCode: 'S:N501Y',
+                    uniprot: 'P0DTC2',
+                    start: 501,
+                    end: 501,
+                    color: '#332288',
+                    comment: 'S:N501Y',
+                },
+            ],
+            'https://example.org/?page=a#/covid/variantExplorer?genes=S,N&name=a b',
+        );
+
+        expect(data).toBe(
+            'P0DTC2\t501\t501\t#332288\thttps://example.org/?page=a#/covid/variantExplorer?genes=S%2CN&name=a%20b\tS:N501Y',
+        );
     });
 });
 
@@ -100,8 +138,25 @@ describe('createSwissModelAnnotationProject', () => {
     });
 });
 
+test('swissModelProjectUrl is the project’s page', () => {
+    expect(swissModelProjectUrl('abc123')).toBe('https://swissmodel.expasy.org/repository/annotation/abc123');
+});
+
 test('swissModelProteinUrl shows the project’s annotations on the protein', () => {
     expect(swissModelProteinUrl('abc123', 'P0DTC2')).toBe(
         'https://swissmodel.expasy.org/repository/uniprot/P0DTC2?annotations=abc123',
     );
+});
+
+test('swissModelMutationUrls links each mutation to its row, numbered across the proteins', () => {
+    const { annotations } = toSwissModelAnnotations(
+        [aminoAcid('S', 501, 'S:N501Y'), aminoAcid('ORF1a', 3, 'ORF1a:A3V'), aminoAcid('S', 484, 'S:E484K')],
+        proteins,
+    );
+
+    expect(swissModelMutationUrls('abc123', annotations)).toEqual({
+        'S:N501Y': 'https://swissmodel.expasy.org/repository/uniprot/P0DTC2?annotations=abc123&annot=0',
+        'ORF1a:A3V': 'https://swissmodel.expasy.org/repository/uniprot/P0DTD1?annotations=abc123&annot=1',
+        'S:E484K': 'https://swissmodel.expasy.org/repository/uniprot/P0DTC2?annotations=abc123&annot=2',
+    });
 });

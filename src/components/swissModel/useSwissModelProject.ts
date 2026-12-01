@@ -13,7 +13,7 @@ import {
     swissModelUploadKey,
 } from '../../externalData/swissModel/swissModelProjectCache';
 
-type Upload = { key: string; annotations: SwissModelAnnotation[] };
+type Upload = { key: string; annotations: SwissModelAnnotation[]; sourceUrl: string | undefined };
 
 export type SwissModelProject = {
     /** The project the annotations are in, from this upload or a kept one; none before. */
@@ -29,8 +29,16 @@ export type SwissModelProject = {
  * upload of the same, or else one made with `upload`, which is then kept too.
  *
  * Which annotations are the same goes by `uploadKeyOf`.
+ *
+ * Each annotation links to `sourceUrl`, the page it was made on, as it is at the upload. It is not
+ * part of the key: the page's URL also changes with settings that don't change the annotations, and
+ * a kept project's link goes to a page with the same annotations, so the same is shown again.
  */
-export function useSwissModelProject(projectTitle: string, annotations: SwissModelAnnotation[]): SwissModelProject {
+export function useSwissModelProject(
+    projectTitle: string,
+    annotations: SwissModelAnnotation[],
+    sourceUrl?: string,
+): SwissModelProject {
     const key = useMemo(() => uploadKeyOf(projectTitle, annotations), [projectTitle, annotations]);
 
     const getSnapshot = useCallback(() => getCachedSwissModelProject(key), [key]);
@@ -38,14 +46,14 @@ export function useSwissModelProject(projectTitle: string, annotations: SwissMod
 
     const mutation = useMutation({
         mutationFn: (upload: Upload) =>
-            createSwissModelAnnotationProject(projectTitle, toAnnotationData(upload.annotations)),
+            createSwissModelAnnotationProject(projectTitle, toAnnotationData(upload.annotations, upload.sourceUrl)),
         onSuccess: (projectId, upload) => cacheSwissModelProject(upload.key, projectId),
     });
     // What the last upload did only counts for these annotations, not ones shown before.
     const isCurrent = mutation.variables?.key === key;
 
     const { mutate } = mutation;
-    const upload = useCallback(() => mutate({ key, annotations }), [mutate, key, annotations]);
+    const upload = useCallback(() => mutate({ key, annotations, sourceUrl }), [mutate, key, annotations, sourceUrl]);
 
     return {
         // The upload's own result too, for when local storage can't keep it.
