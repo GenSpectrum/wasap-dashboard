@@ -1,15 +1,19 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, type To } from 'react-router-dom';
 
-import { byPosition, distinguishingMutations, signatureOverlap } from './signatureOverlap';
+import { byPosition, distinguishingMutations, signatureOverlap, type SignatureOverlap } from './signatureOverlap';
 import { HoverTooltip } from '../../ui/HoverTooltip';
 
 /**
  * The overlap of the signatures of the lineages of a panel, as a matrix: each cell has the number
- * of mutations that tell two lineages apart (those only one of the two has). Then the size of the signature, and the
- * mutations only that lineage of the panel has. With `manualModeLink`, a cell opens the mutations that tell its two
- * lineages apart in the manual mode, and
- * a Unique count the mutations only that lineage has.
+ * of mutations that tell two lineages apart (those only one of the two has). The matrix is symmetric,
+ * so only the upper half is shown: the first lineage's row is full, and each row below is one cell
+ * shorter. The columns run from the last lineage to the second, so that the cells stay left-aligned;
+ * the first lineage needs no column. In front of the matrix, the size of each signature and the
+ * number of mutations only that lineage of the panel has. Hovering a row or column label fades all
+ * but the cells of that lineage, and hovering a cell all but its row and column. With
+ * `manualModeLink`, a cell opens the mutations that tell its two lineages apart in the manual mode,
+ * and a Unique count the mutations only that lineage has.
  */
 export function SignatureOverlapTable({
     signatures,
@@ -21,108 +25,185 @@ export function SignatureOverlapTable({
     manualModeLink?: (mutations: string[]) => To;
 }) {
     const overlap = useMemo(() => signatureOverlap(signatures), [signatures]);
-    const { lineages, sizes, unique, shared, distinguishing } = overlap;
+    const { lineages, sizes, unique } = overlap;
+    // the lineages of the columns, by index: from the last to the second
+    const columns = lineages
+        .map((_, i) => i)
+        .reverse()
+        .slice(0, -1);
+    // as high as the longest angled label, and room on the right for the one of the last column
+    const headerHeight = Math.max(...columns.map((j) => angledLabelReach(lineages[j]))) + 1.2;
+    const marginRight = Math.max(0, angledLabelReach(lineages[columns[columns.length - 1]]) - HALF_COLUMN_EM);
+
+    // the row and column to keep clear while the rest fades: both the same lineage for a label
+    const [highlighted, setHighlighted] = useState<{ row: number; column: number } | undefined>(undefined);
+    const fade = ({ row, column }: { row?: number; column?: number }) =>
+        `transition-opacity ${highlighted !== undefined && row !== highlighted.row && column !== highlighted.column ? 'opacity-25' : ''}`;
+    const highlightOnHover = (row: number, column: number) => ({
+        onMouseEnter: () => setHighlighted({ row, column }),
+        onMouseLeave: () => setHighlighted(undefined),
+    });
 
     return (
         <div className='flex flex-col gap-3'>
-            <table className='self-start text-sm'>
+            <table className='self-start text-sm' style={{ marginRight: `${marginRight}em` }}>
                 <thead>
                     <tr>
                         <th />
-                        {lineages.map((lineage) => (
-                            <th key={lineage} className='px-1 pb-1 align-bottom font-medium whitespace-nowrap'>
-                                {lineage}
+                        <th className='pr-2 pb-1 text-right align-bottom font-medium'>Signature</th>
+                        <th className='px-2 pb-1 text-right align-bottom font-medium'>Unique</th>
+                        {columns.map((j) => (
+                            <th
+                                key={lineages[j]}
+                                scope='col'
+                                style={{ height: `${headerHeight}em` }}
+                                className={`p-0 align-bottom font-medium ${fade({ column: j })}`}
+                                {...highlightOnHover(j, j)}
+                            >
+                                {/* angled from the middle of the column up to the right */}
+                                <div className='relative h-full'>
+                                    <span className='absolute bottom-1.5 left-1/2 origin-bottom-left -rotate-45 whitespace-nowrap'>
+                                        <LineageName lineage={lineages[j]} color={colors.get(lineages[j])} />
+                                    </span>
+                                </div>
                             </th>
                         ))}
-                        <th className='pr-2 pb-1 pl-3 text-left align-bottom font-medium'>Signature</th>
-                        <th className='px-2 pb-1 text-left align-bottom font-medium'>Unique</th>
                     </tr>
                 </thead>
                 <tbody>
                     {lineages.map((row, i) => (
-                        <tr key={row}>
-                            <th className='pr-2 text-left font-medium whitespace-nowrap'>
+                        // as high as a row of cells, also for the last row, which has none
+                        <tr key={row} className='h-[calc(--spacing(7)+2px)]'>
+                            <th
+                                scope='row'
+                                className={`pr-3 text-left font-medium whitespace-nowrap ${fade({ row: i })}`}
+                                {...highlightOnHover(i, i)}
+                            >
                                 <LineageName lineage={row} color={colors.get(row)} />
                             </th>
-                            {lineages.map((column, j) =>
-                                i === j ? (
-                                    <td key={column} className='p-px' />
-                                ) : (
-                                    <td key={column} className='p-px'>
-                                        <HoverTooltip
-                                            focusable
-                                            className='flex h-7 min-w-12 items-center justify-center tabular-nums'
-                                            content={
-                                                <PairDetails
-                                                    a={row}
-                                                    b={column}
-                                                    shared={shared[i][j]}
-                                                    onlyA={sizes[i] - shared[i][j]}
-                                                    onlyB={sizes[j] - shared[i][j]}
-                                                    clickable={manualModeLink !== undefined && distinguishing[i][j] > 0}
-                                                />
-                                            }
-                                        >
-                                            {manualModeLink !== undefined && distinguishing[i][j] > 0 ? (
-                                                <Link
-                                                    to={manualModeLink(distinguishingMutations(overlap, i, j))}
-                                                    aria-label={`See the mutations that distinguish ${row} and ${column} over time in the manual mode`}
-                                                    className='flex h-full w-full items-center justify-center hover:underline'
-                                                    style={cellStyle(distinguishing[i][j])}
-                                                >
-                                                    {distinguishing[i][j]}
-                                                </Link>
-                                            ) : (
-                                                <span
-                                                    className='flex h-full w-full items-center justify-center'
-                                                    style={cellStyle(distinguishing[i][j])}
-                                                >
-                                                    {distinguishing[i][j]}
-                                                </span>
-                                            )}
-                                        </HoverTooltip>
-                                    </td>
-                                ),
-                            )}
-                            <td className='pr-2 pl-3 tabular-nums'>{sizes[i]}</td>
-                            <td className='px-2'>
-                                <HoverTooltip
-                                    focusable
-                                    className='tabular-nums'
-                                    content={
-                                        unique[i].length === 0 ? (
-                                            `Every mutation of ${row} is also in another lineage of the panel.`
-                                        ) : (
-                                            <>
-                                                <MutationList title={`Only in ${row}:`} mutations={unique[i]} />
-                                                {manualModeLink !== undefined && (
-                                                    <p className='mt-2 text-xs text-gray-500 italic'>
-                                                        Click to see them over time.
-                                                    </p>
-                                                )}
-                                            </>
-                                        )
-                                    }
-                                >
-                                    {manualModeLink !== undefined && unique[i].length > 0 ? (
-                                        <Link
-                                            to={manualModeLink(byPosition(unique[i]))}
-                                            aria-label={`See the mutations only ${row} has over time in the manual mode`}
-                                            className='underline decoration-dotted underline-offset-2 hover:decoration-solid'
-                                        >
-                                            {unique[i].length}
-                                        </Link>
-                                    ) : (
-                                        unique[i].length
-                                    )}
-                                </HoverTooltip>
+                            <td className={`pr-2 text-right tabular-nums ${fade({ row: i })}`}>{sizes[i]}</td>
+                            <td className={`px-2 text-right ${fade({ row: i })}`}>
+                                <UniqueCount lineage={row} unique={unique[i]} manualModeLink={manualModeLink} />
                             </td>
+                            {columns
+                                .filter((j) => j > i)
+                                .map((j) => (
+                                    <td
+                                        key={lineages[j]}
+                                        className={`p-px ${fade({ row: i, column: j })}`}
+                                        {...highlightOnHover(i, j)}
+                                    >
+                                        <PairCell overlap={overlap} i={i} j={j} manualModeLink={manualModeLink} />
+                                    </td>
+                                ))}
                         </tr>
                     ))}
                 </tbody>
             </table>
             <Legend />
         </div>
+    );
+}
+
+/** Half the width of a column of cells (`min-w-12` and padding) in `em` of the table's `text-sm`. */
+const HALF_COLUMN_EM = 1.8;
+
+/**
+ * Roughly how far an angled column label reaches up and to the right of where it starts, in `em`:
+ * its dot and text, at about 0.55 em a character, at 45°.
+ */
+function angledLabelReach(lineage: string) {
+    return (lineage.length * 0.55 + 1.2) * Math.SQRT1_2;
+}
+
+function PairCell({
+    overlap,
+    i,
+    j,
+    manualModeLink,
+}: {
+    overlap: SignatureOverlap;
+    i: number;
+    j: number;
+    manualModeLink?: (mutations: string[]) => To;
+}) {
+    const { lineages, sizes, shared, distinguishing } = overlap;
+    const [a, b] = [lineages[i], lineages[j]];
+    const clickable = manualModeLink !== undefined && distinguishing[i][j] > 0;
+    return (
+        <HoverTooltip
+            focusable
+            className='flex h-7 min-w-12 items-center justify-center tabular-nums'
+            content={
+                <PairDetails
+                    a={a}
+                    b={b}
+                    shared={shared[i][j]}
+                    onlyA={sizes[i] - shared[i][j]}
+                    onlyB={sizes[j] - shared[i][j]}
+                    clickable={clickable}
+                />
+            }
+        >
+            {clickable ? (
+                <Link
+                    to={manualModeLink(distinguishingMutations(overlap, i, j))}
+                    aria-label={`See the mutations that distinguish ${a} and ${b} over time in the manual mode`}
+                    className='flex h-full w-full items-center justify-center hover:underline'
+                    style={cellStyle(distinguishing[i][j])}
+                >
+                    {distinguishing[i][j]}
+                </Link>
+            ) : (
+                <span
+                    className='flex h-full w-full items-center justify-center'
+                    style={cellStyle(distinguishing[i][j])}
+                >
+                    {distinguishing[i][j]}
+                </span>
+            )}
+        </HoverTooltip>
+    );
+}
+
+function UniqueCount({
+    lineage,
+    unique,
+    manualModeLink,
+}: {
+    lineage: string;
+    unique: string[];
+    manualModeLink?: (mutations: string[]) => To;
+}) {
+    return (
+        <HoverTooltip
+            focusable
+            className='tabular-nums'
+            content={
+                unique.length === 0 ? (
+                    `Every mutation of ${lineage} is also in another lineage of the panel.`
+                ) : (
+                    <>
+                        <MutationList title={`Only in ${lineage}:`} mutations={unique} />
+                        {manualModeLink !== undefined && (
+                            <p className='mt-2 text-xs text-gray-500 italic'>Click to see them over time.</p>
+                        )}
+                    </>
+                )
+            }
+        >
+            {manualModeLink !== undefined && unique.length > 0 ? (
+                <Link
+                    to={manualModeLink(byPosition(unique))}
+                    aria-label={`See the mutations only ${lineage} has over time in the manual mode`}
+                    className='underline decoration-dotted underline-offset-2 hover:decoration-solid'
+                >
+                    {unique.length}
+                </Link>
+            ) : (
+                unique.length
+            )}
+        </HoverTooltip>
     );
 }
 
