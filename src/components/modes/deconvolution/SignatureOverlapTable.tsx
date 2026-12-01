@@ -6,10 +6,13 @@ import { HoverTooltip } from '../../ui/HoverTooltip';
 
 /**
  * The overlap of the signatures of the lineages of a panel, as a matrix: each cell has the number
- * of mutations that tell two lineages apart (those only one of the two has). Then the size of the signature, and the
- * mutations only that lineage of the panel has. With `manualModeLink`, a cell opens the mutations that tell its two
- * lineages apart in the manual mode, and
- * a Unique count the mutations only that lineage has.
+ * of mutations that tell two lineages apart (those only one of the two has). The matrix is symmetric,
+ * so only the upper half is shown: the first lineage's row is full, and each row below is one cell
+ * shorter. The columns run from the last lineage to the second, so that the cells stay left-aligned;
+ * the first lineage needs no column. In front of the matrix, the size of each signature and the
+ * number of mutations only that lineage of the panel has. With `manualModeLink`, a cell opens the
+ * mutations that tell its two lineages apart in the manual mode, and a Unique count the mutations
+ * only that lineage has.
  */
 export function SignatureOverlapTable({
     signatures,
@@ -22,41 +25,58 @@ export function SignatureOverlapTable({
 }) {
     const overlap = useMemo(() => signatureOverlap(signatures), [signatures]);
     const { lineages, sizes, unique } = overlap;
+    // the lineages of the columns, by index: from the last to the second
+    const columns = lineages
+        .map((_, i) => i)
+        .reverse()
+        .slice(0, -1);
+    // as high as the longest angled label, and room on the right for the one of the last column
+    const headerHeight = Math.max(...columns.map((j) => angledLabelReach(lineages[j]))) + 1.2;
+    const marginRight = Math.max(0, angledLabelReach(lineages[columns[columns.length - 1]]) - HALF_COLUMN_EM);
 
     return (
         <div className='flex flex-col gap-3'>
-            <table className='self-start text-sm'>
+            <table className='self-start text-sm' style={{ marginRight: `${marginRight}em` }}>
                 <thead>
                     <tr>
                         <th />
-                        {lineages.map((lineage) => (
-                            <th key={lineage} className='px-1 pb-1 align-bottom font-medium whitespace-nowrap'>
-                                {lineage}
+                        <th className='pr-2 pb-1 text-right align-bottom font-medium'>Signature</th>
+                        <th className='px-2 pb-1 text-right align-bottom font-medium'>Unique</th>
+                        {columns.map((j) => (
+                            <th
+                                key={lineages[j]}
+                                scope='col'
+                                style={{ height: `${headerHeight}em` }}
+                                className='p-0 align-bottom font-medium'
+                            >
+                                {/* angled from the middle of the column up to the right */}
+                                <div className='relative h-full'>
+                                    <span className='absolute bottom-1.5 left-1/2 origin-bottom-left -rotate-45 whitespace-nowrap'>
+                                        <LineageName lineage={lineages[j]} color={colors.get(lineages[j])} />
+                                    </span>
+                                </div>
                             </th>
                         ))}
-                        <th className='pr-2 pb-1 pl-3 text-left align-bottom font-medium'>Signature</th>
-                        <th className='px-2 pb-1 text-left align-bottom font-medium'>Unique</th>
                     </tr>
                 </thead>
                 <tbody>
                     {lineages.map((row, i) => (
-                        <tr key={row}>
-                            <th className='pr-2 text-left font-medium whitespace-nowrap'>
+                        // as high as a row of cells, also for the last row, which has none
+                        <tr key={row} className='h-[calc(--spacing(7)+2px)]'>
+                            <th scope='row' className='pr-3 text-left font-medium whitespace-nowrap'>
                                 <LineageName lineage={row} color={colors.get(row)} />
                             </th>
-                            {lineages.map((column, j) =>
-                                i === j ? (
-                                    <td key={column} className='p-px' />
-                                ) : (
-                                    <td key={column} className='p-px'>
-                                        <PairCell overlap={overlap} i={i} j={j} manualModeLink={manualModeLink} />
-                                    </td>
-                                ),
-                            )}
-                            <td className='pr-2 pl-3 tabular-nums'>{sizes[i]}</td>
-                            <td className='px-2'>
+                            <td className='pr-2 text-right tabular-nums'>{sizes[i]}</td>
+                            <td className='px-2 text-right'>
                                 <UniqueCount lineage={row} unique={unique[i]} manualModeLink={manualModeLink} />
                             </td>
+                            {columns
+                                .filter((j) => j > i)
+                                .map((j) => (
+                                    <td key={lineages[j]} className='p-px'>
+                                        <PairCell overlap={overlap} i={i} j={j} manualModeLink={manualModeLink} />
+                                    </td>
+                                ))}
                         </tr>
                     ))}
                 </tbody>
@@ -64,6 +84,17 @@ export function SignatureOverlapTable({
             <Legend />
         </div>
     );
+}
+
+/** Half the width of a column of cells (`min-w-12` and padding) in `em` of the table's `text-sm`. */
+const HALF_COLUMN_EM = 1.8;
+
+/**
+ * Roughly how far an angled column label reaches up and to the right of where it starts, in `em`:
+ * its dot and text, at about 0.55 em a character, at 45°.
+ */
+function angledLabelReach(lineage: string) {
+    return (lineage.length * 0.55 + 1.2) * Math.SQRT1_2;
 }
 
 function PairCell({
