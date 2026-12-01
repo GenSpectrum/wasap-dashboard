@@ -107,6 +107,18 @@ export function setDatasetFilterSearchParams(
 }
 
 /**
+ * Sets the sampling date in `search` to the dates from `dateFrom` to `dateTo`, as a custom range,
+ * e.g. to pin a preset like "Most recent 90 days" to the dates it has now. An end that is `undefined`
+ * stays open.
+ */
+export function setPinnedSamplingDateSearchParam(
+    search: URLSearchParams,
+    { dateFrom, dateTo }: { dateFrom: string | undefined; dateTo: string | undefined },
+) {
+    setSearchFromDateRange(search, DATE_PARAM, { label: CUSTOM_DATE_RANGE_LABEL, dateFrom, dateTo });
+}
+
+/**
  * The search params to take along when going to the page of another mode: the
  * dataset filter, but not the mean proportion, which has a different default
  * in each mode.

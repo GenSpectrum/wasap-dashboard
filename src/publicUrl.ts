@@ -12,11 +12,18 @@ export function toPublicUrl(template: string, path: string): string {
 
 /**
  * The public URL of the current page, filters included, by the organism's `publicUrlTemplate`;
- * `undefined` without one.
+ * `undefined` without one. `adjustSearch` can change the page's search params for it first, e.g. to
+ * pin a relative date range to its dates.
  */
-export function usePublicUrl(template: string | undefined): string | undefined {
+export function usePublicUrl(
+    template: string | undefined,
+    adjustSearch?: (search: URLSearchParams) => void,
+): string | undefined {
     const { pathname, search, hash } = useLocation();
+    const params = new URLSearchParams(search);
+    adjustSearch?.(params);
+    const adjustedSearch = params.size === 0 ? '' : `?${params.toString()}`;
     // The same path that `reportLocationToEmbeddingPage` tells the embedding site.
-    const path = useHref({ pathname, search, hash });
+    const path = useHref({ pathname, search: adjustedSearch, hash });
     return template === undefined ? undefined : toPublicUrl(template, path);
 }

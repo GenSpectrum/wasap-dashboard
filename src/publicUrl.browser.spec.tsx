@@ -20,8 +20,14 @@ describe('toPublicUrl', () => {
     });
 });
 
-function PublicUrl({ template }: { template: string | undefined }) {
-    return <output>{usePublicUrl(template) ?? 'none'}</output>;
+function PublicUrl({
+    template,
+    adjustSearch,
+}: {
+    template: string | undefined;
+    adjustSearch?: (search: URLSearchParams) => void;
+}) {
+    return <output>{usePublicUrl(template, adjustSearch) ?? 'none'}</output>;
 }
 
 describe('usePublicUrl', () => {
@@ -36,6 +42,20 @@ describe('usePublicUrl', () => {
             .element(screen.getByRole('status'))
             .toHaveTextContent(
                 'https://wise.ethz.ch/?page=viruses/sequencing/covid#/base/covid/variantExplorer?granularity=day#top',
+            );
+    });
+
+    it('has the search params as adjusted', async () => {
+        const screen = render(
+            <MemoryRouter initialEntries={['/covid/variant?date=90d&locations=Chur+%28GR%29%2CBasel']}>
+                <PublicUrl template={wise} adjustSearch={(search) => search.set('date', '2026-09-01--2026-11-29')} />
+            </MemoryRouter>,
+        );
+
+        await expect
+            .element(screen.getByRole('status'))
+            .toHaveTextContent(
+                'https://wise.ethz.ch/?page=viruses/sequencing/covid#/covid/variant?date=2026-09-01--2026-11-29&locations=Chur+%28GR%29%2CBasel',
             );
     });
 

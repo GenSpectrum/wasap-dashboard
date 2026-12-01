@@ -5,6 +5,8 @@ import { useOverTimeMetadata } from '../../../dataLayer/hooks/analyses/mutations
 import { type RhydbReadFilter } from '../../../dataLayer/queries/filter';
 import { type TemporalGranularity } from '../../../domain/temporal';
 import { type SwissModelMutation } from '../../../externalData/swissModel/swissModelAnnotation';
+import { setPinnedSamplingDateSearchParam } from '../../../pageState/baseFilter';
+import { usePinnedSamplingDate } from '../../../pageState/usePinnedSamplingDate';
 import { usePublicUrl } from '../../../publicUrl';
 import { getHexColorWithinScale } from '../../overTime/ColorScaleSelector';
 import { useBandViewSettings } from '../../overTime/bandViewSettings';
@@ -20,7 +22,7 @@ type SignatureSwissModelStatProps = {
     granularity: TemporalGranularity;
     proteins: SwissModelConfig['proteins'];
     variant: string;
-    /** The organism's `publicUrlTemplate`, for the annotations to link back to this page. */
+    /** The organism's `publicUrlTemplate`, for the annotations to link back to this page, with its dates. */
     publicUrlTemplate: string | undefined;
 };
 
@@ -43,7 +45,11 @@ export const SignatureSwissModelStat: FC<SignatureSwissModelStatProps> = ({
     // upload, so moving the root slider takes the stat back to the upload button (or to the project
     // kept for that root) right away; see `uploadKeyOf`.
     const [{ colorScale }] = useBandViewSettings();
-    const sourceUrl = usePublicUrl(publicUrlTemplate);
+    // With the dates the page shows now, as a preset's move on with new samples.
+    const pinnedSamplingDate = usePinnedSamplingDate(filter);
+    const sourceUrl = usePublicUrl(publicUrlTemplate, (search) =>
+        setPinnedSamplingDateSearchParam(search, pinnedSamplingDate),
+    );
 
     const mutations = useMemo(
         () =>

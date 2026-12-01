@@ -6,6 +6,7 @@ import {
     isUnresolvedSamplingDate,
     parseBaseFilter,
     setBaseFilterSearchParams,
+    setPinnedSamplingDateSearchParam,
     withDatasetFilter,
 } from './baseFilter';
 import { CUSTOM_DATE_RANGE_LABEL, DEFAULT_RECENT_DAYS_LABEL } from '../domain/dateRange';
@@ -188,5 +189,28 @@ describe('baseFilter', () => {
                 minMean: '0.2',
             });
         });
+    });
+});
+
+describe('setPinnedSamplingDateSearchParam', () => {
+    it('replaces a preset with its dates, which parse back as a custom range', () => {
+        const search = new URLSearchParams('date=90d&granularity=week');
+
+        setPinnedSamplingDateSearchParam(search, { dateFrom: '2026-09-01', dateTo: '2026-11-29' });
+
+        expect(search.toString()).toBe('date=2026-09-01--2026-11-29&granularity=week');
+        expect(parse(search.toString()).samplingDate).toEqual({
+            label: CUSTOM_DATE_RANGE_LABEL,
+            dateFrom: '2026-09-01',
+            dateTo: '2026-11-29',
+        });
+    });
+
+    it('adds the dates when the URL has the default preset, which it leaves out', () => {
+        const search = new URLSearchParams('');
+
+        setPinnedSamplingDateSearchParam(search, { dateFrom: '2026-09-01', dateTo: undefined });
+
+        expect(search.get('date')).toBe('2026-09-01--');
     });
 });
