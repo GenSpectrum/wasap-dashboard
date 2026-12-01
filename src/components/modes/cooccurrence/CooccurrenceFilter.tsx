@@ -3,10 +3,14 @@ import { type FC, useState } from 'react';
 import { type OrganismConfigFor } from '../../../config/organismConfig';
 import { MAX_COOCCURRENCE_POSITIONS } from '../../../dataLayer/hooks/analyses/cooccurrence';
 import { type SequenceType } from '../../../domain/mutations';
-import { type Amplicon } from '../../../externalData/fileBased/amplicons/primerBed';
-import { ampliconAnchor, samplingPositions } from '../../../externalData/fileBased/amplicons/samplingPositions';
+import {
+    ampliconAnchorFor,
+    ampliconWithAnchor,
+    canPickAmplicons,
+    translateAmpliconAnchor,
+} from '../../../externalData/fileBased/amplicons/ampliconAnchors';
+import { useAmpliconAnchors } from '../../../externalData/fileBased/amplicons/useAmpliconAnchors';
 import { useAmplicons } from '../../../externalData/fileBased/amplicons/useAmplicons';
-import { codonAnchorFor, type GeneRange } from '../../../externalData/fileBased/genome/geneAnnotation';
 import { useGeneAnnotation } from '../../../externalData/fileBased/genome/useGeneAnnotation';
 import { type LineageTree } from '../../../externalData/fileBased/lineageTree/lineageTree';
 import {
@@ -51,15 +55,8 @@ export function CooccurrenceFilter({
     // Both cached, so loading them here too costs nothing extra: they carry the picked amplicon over
     // when the sequence type changes.
     const { data: amplicons } = useAmplicons(config.amplicons);
-    const { data: genes } = useGeneAnnotation(
-        config.amplicons !== undefined ? config.lineageTree?.genomeAnnotationUrl : undefined,
-    );
-    const anchorFor = (sequenceType: SequenceType) =>
-        sequenceType === 'nucleotide'
-            ? ampliconAnchor
-            : genes !== undefined
-              ? aminoAcidAmpliconAnchor(genes)
-              : undefined;
+    const genomeAnnotationUrl = config.lineageTree?.genomeAnnotationUrl;
+    const { data: genes } = useGeneAnnotation(config.amplicons !== undefined ? genomeAnnotationUrl : undefined);
 
     return (
         <>
@@ -75,8 +72,8 @@ export function CooccurrenceFilter({
                         positions: undefined,
                         anchorPosition: translateAmpliconAnchor(
                             pageState.anchorPosition,
-                            anchorFor(pageState.sequenceType),
-                            anchorFor(sequenceType),
+                            ampliconAnchorFor(pageState.sequenceType, genes),
+                            ampliconAnchorFor(sequenceType, genes),
                             amplicons,
                         ),
                     });
@@ -94,19 +91,11 @@ export function CooccurrenceFilter({
                 >
                     {positionSource === POSITION_SOURCE.amplicon ? (
                         <>
-                            {config.amplicons !== undefined && pageState.sequenceType === 'nucleotide' ? (
+                            {canPickAmplicons(pageState.sequenceType, config.amplicons, genomeAnnotationUrl) ? (
                                 <AmpliconSelect
                                     amplicons={config.amplicons}
-                                    toAnchor={ampliconAnchor}
-                                    value={pageState.anchorPosition}
-                                    onChange={(anchorPosition) => setPageState({ ...pageState, anchorPosition })}
-                                />
-                            ) : config.amplicons !== undefined &&
-                              pageState.sequenceType === 'amino acid' &&
-                              config.lineageTree?.genomeAnnotationUrl !== undefined ? (
-                                <AminoAcidAmpliconSelect
-                                    amplicons={config.amplicons}
-                                    genomeAnnotationUrl={config.lineageTree.genomeAnnotationUrl}
+                                    genomeAnnotationUrl={genomeAnnotationUrl}
+                                    sequenceType={pageState.sequenceType}
                                     value={pageState.anchorPosition}
                                     onChange={(anchorPosition) => setPageState({ ...pageState, anchorPosition })}
                                 />
@@ -200,35 +189,36 @@ export function CooccurrenceFilter({
 }
 
 /**
- * Picks a known amplicon of the organism's primer scheme. `toAnchor` turns the chosen amplicon
- * into the anchor position token to use (nucleotide or gene:codon — see
- * `AminoAcidAmpliconSelect`); an amplicon it returns `null` for (no coding region under it, in the
+ * Picks a known amplicon of the organism's primer scheme, as the anchor of the sequence type (see
+ * `useAmpliconAnchors`). An amplicon that can't be anchored on (no coding region under it, in the
  * amino-acid case) is shown but disabled.
  */
 const AmpliconSelect: FC<{
     amplicons: NonNullable<OrganismConfigFor<'cooccurrence'>['amplicons']>;
-    toAnchor: AmpliconAnchor;
+    genomeAnnotationUrl: string | undefined;
+    sequenceType: SequenceType;
     value: string | undefined;
     onChange: (value: string) => void;
-}> = ({ amplicons: ampliconsConfig, toAnchor, value, onChange }) => {
-    const { data: amplicons, isPending, isError } = useAmplicons(ampliconsConfig);
+}> = ({ amplicons: ampliconsConfig, genomeAnnotationUrl, sequenceType, value, onChange }) => {
+    const anchors = useAmpliconAnchors(ampliconsConfig, genomeAnnotationUrl, sequenceType);
 
-    if (isPending) {
+    if (anchors.status === 'pending') {
         return (
             <LabeledField label='Amplicon'>
                 <span className='text-sm text-gray-500'>Loading the primer scheme…</span>
             </LabeledField>
         );
     }
-    if (isError || amplicons.length === 0) {
+    if (anchors.status === 'error') {
         return (
             <LabeledField label='Amplicon'>
-                <span className='text-sm text-red-600'>Could not load the primer scheme.</span>
+                <span className='text-sm text-red-600'>{anchors.message}</span>
             </LabeledField>
         );
     }
 
-    const selected = amplicons.find((amplicon) => value !== undefined && toAnchor(amplicon, amplicons) === value);
+    const { amplicons, toAnchor } = anchors;
+    const selected = ampliconWithAnchor(value, amplicons, toAnchor);
 
     return (
         <LabeledField label='Amplicon'>
@@ -257,69 +247,6 @@ const AmpliconSelect: FC<{
                 })}
             </select>
         </LabeledField>
-    );
-};
-
-type AmpliconAnchor = (amplicon: Amplicon, allAmplicons: Amplicon[]) => string | null;
-
-/** The gene:codon of an amplicon's core midpoint, `null` without a coding region there (exported for tests). */
-export function aminoAcidAmpliconAnchor(genes: readonly GeneRange[]): AmpliconAnchor {
-    return (amplicon, allAmplicons) => {
-        const [position] = samplingPositions(amplicon, allAmplicons, 1);
-        const anchor = codonAnchorFor(position, genes);
-        return anchor === null ? null : `${anchor.segment}:${anchor.position}`;
-    };
-}
-
-/**
- * The anchor of the same amplicon under the other sequence type, so switching it keeps the pick.
- * `undefined` (nothing picked) when the anchor isn't an amplicon's (typed in by hand), the amplicon
- * has no coding region, or the amplicons or gene annotation aren't loaded (exported for tests).
- */
-export function translateAmpliconAnchor(
-    anchor: string | undefined,
-    fromAnchor: AmpliconAnchor | undefined,
-    toAnchor: AmpliconAnchor | undefined,
-    amplicons: Amplicon[] | undefined,
-): string | undefined {
-    if (anchor === undefined || fromAnchor === undefined || toAnchor === undefined || amplicons === undefined) {
-        return undefined;
-    }
-    const amplicon = amplicons.find((candidate) => fromAnchor(candidate, amplicons) === anchor);
-    return (amplicon !== undefined ? toAnchor(amplicon, amplicons) : null) ?? undefined;
-}
-
-/** `AmpliconSelect`, anchoring on the gene:codon of each amplicon's core midpoint. */
-const AminoAcidAmpliconSelect: FC<{
-    amplicons: NonNullable<OrganismConfigFor<'cooccurrence'>['amplicons']>;
-    genomeAnnotationUrl: string;
-    value: string | undefined;
-    onChange: (value: string) => void;
-}> = ({ amplicons, genomeAnnotationUrl, value, onChange }) => {
-    const { data: genes, isPending, isError } = useGeneAnnotation(genomeAnnotationUrl);
-
-    if (isPending) {
-        return (
-            <LabeledField label='Amplicon'>
-                <span className='text-sm text-gray-500'>Loading the gene annotation…</span>
-            </LabeledField>
-        );
-    }
-    if (isError) {
-        return (
-            <LabeledField label='Amplicon'>
-                <span className='text-sm text-red-600'>Could not load the gene annotation.</span>
-            </LabeledField>
-        );
-    }
-
-    return (
-        <AmpliconSelect
-            amplicons={amplicons}
-            toAnchor={aminoAcidAmpliconAnchor(genes)}
-            value={value}
-            onChange={onChange}
-        />
     );
 };
 
