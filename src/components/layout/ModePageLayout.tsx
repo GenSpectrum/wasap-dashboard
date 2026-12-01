@@ -11,7 +11,7 @@ import { HelpButton } from '../ui/HelpButton';
  * The filter panel of an analysis mode on the left, and on the right the panel for the
  * dataset filter (the same for all modes) above the results. The sidebar and the results
  * fill the height of the page, in their own shade of grey. The sidebar opens with the full title
- * of the mode, with an info icon next to it that says what the mode shows.
+ * of the mode, with an info icon at the end of its row that says what the mode shows.
  *
  * Below lg, the sidebar sits above the results and is collapsed behind a button, so that a
  * phone shows the results first: the filters always have values, so there is something to show.
@@ -56,7 +56,7 @@ export function ModePageLayout({
                             {modeTitle(mode)}
                         </span>
                     </h1>
-                    <div className='hidden lg:block'>{info}</div>
+                    <div className='ml-auto hidden lg:block'>{info}</div>
                 </div>
                 <div className='flex items-center gap-2 lg:hidden'>
                     <button
