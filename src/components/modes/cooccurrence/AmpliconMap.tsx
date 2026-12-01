@@ -1,4 +1,4 @@
-import { type ReactNode, type RefObject, useEffect, useRef, useState } from 'react';
+import { type KeyboardEvent, type ReactNode, type RefObject, useEffect, useRef, useState } from 'react';
 
 import { type SequenceType } from '../../../domain/mutations';
 import { ampliconWithAnchor } from '../../../externalData/fileBased/amplicons/ampliconAnchors';
@@ -27,9 +27,9 @@ const geneLabelWidth = (name: string) => name.length * 6.2 + 4;
  * narrow for the number (and the amplicons of a pool don't overlap).
  */
 const AMPLICON_COLORS = {
-    disabled: 'bg-gray-100 text-gray-400',
+    disabled: 'cursor-default bg-gray-100 text-gray-400',
     selected: 'bg-brand-600 font-semibold text-white',
-    unselected: 'bg-stone-200 text-stone-600',
+    unselected: 'cursor-pointer bg-stone-200 text-stone-600 hover:bg-brand-200',
 };
 
 /**
@@ -51,23 +51,26 @@ const GENE_COLORS = [
 
 /**
  * The primer scheme drawn along the genome, with the picked amplicon highlighted, above the genes
- * when there is a gene annotation.
+ * when there is a gene annotation. Clicking an amplicon picks it, the same as the amplicon select of
+ * the filter panel does, but straight away (it writes the URL, not the filter panel's draft).
  *
  * The amplicons are found by the anchor of the sequence type, as in the filter panel's select (see
  * `useAmpliconAnchors`). An amplicon that can't be anchored on (no coding region under it, in the
- * amino-acid case) is greyed out.
+ * amino-acid case) is greyed out, and can't be picked.
  */
 export function AmpliconMap({
     amplicons: ampliconsConfig,
     genomeAnnotationUrl,
     sequenceType,
     anchorPosition,
+    onSelect,
 }: {
     amplicons: AmpliconsConfig;
     genomeAnnotationUrl?: string;
     sequenceType: SequenceType;
     /** The applied anchor; nothing is highlighted when it is no amplicon's (or there is none). */
     anchorPosition: string | undefined;
+    onSelect: (anchorPosition: string) => void;
 }) {
     const anchors = useAmpliconAnchors(ampliconsConfig, genomeAnnotationUrl, sequenceType);
     // To draw, for either sequence type; the same query as the amino-acid anchors', so loaded once.
@@ -96,6 +99,7 @@ export function AmpliconMap({
                 genes={genes.data}
                 selected={ampliconWithAnchor(anchorPosition, amplicons, toAnchor)}
                 toAnchor={(amplicon) => toAnchor(amplicon, amplicons)}
+                onSelect={onSelect}
             />
         </MapBox>
     );
@@ -107,12 +111,14 @@ export function AmpliconTrack({
     genes,
     selected,
     toAnchor,
+    onSelect,
 }: {
     amplicons: Amplicon[];
     /** Drawn under the amplicons; none without (or while loading or failed to). */
     genes: GeneRange[] | undefined;
     selected: Amplicon | undefined;
     toAnchor: (amplicon: Amplicon) => string | null;
+    onSelect: (anchorPosition: string) => void;
 }) {
     // Only the first reference sequence: the multi-segment case (e.g. influenza) needs a track per segment.
     const chrom = amplicons[0]?.chrom;
@@ -123,8 +129,9 @@ export function AmpliconTrack({
 
     // The amplicons on top, the genes below them.
     const poolY = (pool: string) => pools.indexOf(pool) * (POOL_ROW_HEIGHT + ROW_GAP);
-    const geneY = pools.length * (POOL_ROW_HEIGHT + ROW_GAP);
-    const height = geneY + (genes !== undefined ? GENE_ROW_HEIGHT : -ROW_GAP);
+    const poolsHeight = pools.length * (POOL_ROW_HEIGHT + ROW_GAP) - ROW_GAP;
+    const geneY = poolsHeight + ROW_GAP;
+    const height = genes !== undefined ? geneY + GENE_ROW_HEIGHT : poolsHeight;
     const genesInOrder = [...(genes ?? [])].sort((a, b) => a.start - b.start);
 
     // The amplicons' numbers show all or none, so that they don't drop out one by one as the window
@@ -135,65 +142,114 @@ export function AmpliconTrack({
     const showNumbers =
         trackWidth !== undefined && (narrowest / genomeLength) * trackWidth - AMPLICON_GAP >= AMPLICON_NUMBER_WIDTH;
 
+    // A toolbar with one tab stop, rather than one for each of ~100 amplicons: the arrow keys move
+    // between them, Enter or Space picks one. The tab stop is where the focus last was, else the pick.
+    const buttons = useRef<(HTMLButtonElement | null)[]>([]);
+    const [focusIndex, setFocusIndex] = useState<number>();
+    const tabStop =
+        focusIndex ??
+        Math.max(
+            onChrom.findIndex((amplicon) => amplicon === selected),
+            0,
+        );
+    const moveFocus = (event: KeyboardEvent) => {
+        const target = { ArrowLeft: tabStop - 1, ArrowRight: tabStop + 1, Home: 0, End: onChrom.length - 1 }[event.key];
+        if (target === undefined) {
+            return;
+        }
+        event.preventDefault();
+        buttons.current[Math.min(Math.max(target, 0), onChrom.length - 1)]?.focus();
+    };
+
     return (
-        <div
-            ref={trackRef}
-            role='img'
-            aria-label={selected !== undefined ? `Primer scheme, amplicon ${selected.number} picked` : 'Primer scheme'}
-            className='relative'
-            style={{ height: `${height}px` }}
-        >
-            {onChrom.map((amplicon) => {
-                const anchor = toAnchor(amplicon);
-                const isSelected = amplicon === selected;
-                const left = percent(amplicon.start);
-                const width = percent(amplicon.end + 1) - left;
-                return (
-                    <div
-                        key={amplicon.number}
-                        title={ampliconTitle(amplicon, anchor)}
-                        className={`absolute flex items-center justify-center rounded-xs ${
-                            AMPLICON_COLORS[anchor === null ? 'disabled' : isSelected ? 'selected' : 'unselected']
-                        }`}
-                        style={{
-                            left: `calc(${left}% + ${AMPLICON_GAP / 2}px)`,
-                            width: `calc(${width}% - ${AMPLICON_GAP}px)`,
-                            top: `${poolY(amplicon.pool)}px`,
-                            height: `${POOL_ROW_HEIGHT}px`,
-                        }}
-                    >
-                        {showNumbers && <span className='text-[9px] leading-none'>{amplicon.number}</span>}
-                    </div>
-                );
-            })}
-            {genesInOrder.map((gene, index) => {
-                const left = percent(gene.start);
-                const width = percent(gene.end) - left;
-                const colors = GENE_COLORS[index % GENE_COLORS.length];
-                // Named only where its bar has room for it, else only in the tooltip.
-                const showName = trackWidth !== undefined && (width / 100) * trackWidth >= geneLabelWidth(gene.name);
-                return (
-                    <div
-                        key={gene.name}
-                        title={gene.name}
-                        className={`absolute flex items-center justify-center overflow-hidden ${colors.bar}`}
-                        style={{
-                            left: `${left}%`,
-                            width: `${width}%`,
-                            top: `${geneY}px`,
-                            height: `${GENE_ROW_HEIGHT}px`,
-                        }}
-                    >
-                        {showName && (
-                            <span className={`text-[10px] leading-none font-medium whitespace-nowrap ${colors.label}`}>
-                                {gene.name}
-                            </span>
-                        )}
-                    </div>
-                );
-            })}
+        <div ref={trackRef} className='relative' style={{ height: `${height}px` }}>
+            <div
+                role='toolbar'
+                aria-label='Amplicons'
+                className='absolute inset-x-0 top-0'
+                style={{ height: `${poolsHeight}px` }}
+                onKeyDown={moveFocus}
+            >
+                {onChrom.map((amplicon, index) => {
+                    const anchor = toAnchor(amplicon);
+                    const isSelected = amplicon === selected;
+                    const left = percent(amplicon.start);
+                    const width = percent(amplicon.end + 1) - left;
+                    return (
+                        <button
+                            key={amplicon.number}
+                            ref={(button) => {
+                                buttons.current[index] = button;
+                            }}
+                            type='button'
+                            tabIndex={index === tabStop ? 0 : -1}
+                            aria-pressed={isSelected}
+                            // Not `disabled`: it stays in the arrow keys' way, and keeps its tooltip.
+                            aria-disabled={anchor === null || undefined}
+                            aria-label={ampliconLabel(amplicon, anchor, genes)}
+                            title={ampliconTitle(amplicon, anchor)}
+                            onFocus={() => setFocusIndex(index)}
+                            onClick={anchor === null ? undefined : () => onSelect(anchor)}
+                            className={`focus-visible:outline-brand-700 absolute flex items-center justify-center rounded-xs focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-1 ${
+                                AMPLICON_COLORS[anchor === null ? 'disabled' : isSelected ? 'selected' : 'unselected']
+                            }`}
+                            style={{
+                                left: `calc(${left}% + ${AMPLICON_GAP / 2}px)`,
+                                width: `calc(${width}% - ${AMPLICON_GAP}px)`,
+                                top: `${poolY(amplicon.pool)}px`,
+                                height: `${POOL_ROW_HEIGHT}px`,
+                            }}
+                        >
+                            {showNumbers && <span className='text-[9px] leading-none'>{amplicon.number}</span>}
+                        </button>
+                    );
+                })}
+            </div>
+            {/* Hidden from screen readers: the amplicons' labels name the genes under them. */}
+            <div aria-hidden='true' className='absolute inset-x-0' style={{ top: `${geneY}px` }}>
+                {genesInOrder.map((gene, index) => {
+                    const left = percent(gene.start);
+                    const width = percent(gene.end) - left;
+                    const colors = GENE_COLORS[index % GENE_COLORS.length];
+                    // Named only where its bar has room for it, else only in the tooltip.
+                    const showName =
+                        trackWidth !== undefined && (width / 100) * trackWidth >= geneLabelWidth(gene.name);
+                    return (
+                        <div
+                            key={gene.name}
+                            title={gene.name}
+                            className={`absolute flex items-center justify-center overflow-hidden ${colors.bar}`}
+                            style={{
+                                left: `${left}%`,
+                                width: `${width}%`,
+                                height: `${GENE_ROW_HEIGHT}px`,
+                            }}
+                        >
+                            {showName && (
+                                <span
+                                    className={`text-[10px] leading-none font-medium whitespace-nowrap ${colors.label}`}
+                                >
+                                    {gene.name}
+                                </span>
+                            )}
+                        </div>
+                    );
+                })}
+            </div>
         </div>
     );
+}
+
+/** What a screen reader calls an amplicon: its number, the genes under its insert, if it can't be picked. */
+function ampliconLabel(amplicon: Amplicon, anchor: string | null, genes: GeneRange[] | undefined): string {
+    const under = (genes ?? [])
+        .filter((gene) => gene.start <= amplicon.insertEnd && gene.end >= amplicon.insertStart)
+        .map(({ name }) => name);
+    return [
+        `Amplicon ${amplicon.number}`,
+        ...(under.length > 0 ? [`in ${under.join(', ')}`] : []),
+        ...(anchor === null ? ['no coding region'] : []),
+    ].join(', ');
 }
 
 function ampliconTitle(amplicon: Amplicon, anchor: string | null): string {

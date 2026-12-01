@@ -89,6 +89,11 @@ export function CooccurrencePage({ config }: { config: OrganismConfigFor<'cooccu
               })
         : undefined;
 
+    // The amplicon map picks the amplicon straight into the URL, bypassing the filter panel's
+    // draft. The sidebar remounts on the new analysis (see `FilterSidebar`), so it shows the pick too,
+    // but drops any edits there that weren't applied yet.
+    const pickAmplicon = (anchorPosition: string) =>
+        setPageState((previous) => ({ ...previous, analysis: { ...previous.analysis, anchorPosition } }));
     const genomeAnnotationUrl = config.lineageTree?.genomeAnnotationUrl;
     const ampliconsToPick =
         effectivePositionSource(analysis) === 'amplicon' &&
@@ -124,6 +129,7 @@ export function CooccurrencePage({ config }: { config: OrganismConfigFor<'cooccu
                     genomeAnnotationUrl={genomeAnnotationUrl}
                     sequenceType={analysis.sequenceType}
                     anchorPosition={analysis.anchorPosition}
+                    onSelect={pickAmplicon}
                 />
             )}
             {isDefaultAmpliconPending ? undefined : isNothingSelected(analysis) ? (
