@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, type To } from 'react-router-dom';
 
 import { byPosition, distinguishingMutations, signatureOverlap, type SignatureOverlap } from './signatureOverlap';
@@ -10,9 +10,10 @@ import { HoverTooltip } from '../../ui/HoverTooltip';
  * so only the upper half is shown: the first lineage's row is full, and each row below is one cell
  * shorter. The columns run from the last lineage to the second, so that the cells stay left-aligned;
  * the first lineage needs no column. In front of the matrix, the size of each signature and the
- * number of mutations only that lineage of the panel has. With `manualModeLink`, a cell opens the
- * mutations that tell its two lineages apart in the manual mode, and a Unique count the mutations
- * only that lineage has.
+ * number of mutations only that lineage of the panel has. Hovering a row or column label fades all
+ * but the cells of that lineage, and hovering a cell all but its row and column. With
+ * `manualModeLink`, a cell opens the mutations that tell its two lineages apart in the manual mode,
+ * and a Unique count the mutations only that lineage has.
  */
 export function SignatureOverlapTable({
     signatures,
@@ -34,6 +35,15 @@ export function SignatureOverlapTable({
     const headerHeight = Math.max(...columns.map((j) => angledLabelReach(lineages[j]))) + 1.2;
     const marginRight = Math.max(0, angledLabelReach(lineages[columns[columns.length - 1]]) - HALF_COLUMN_EM);
 
+    // the row and column to keep clear while the rest fades: both the same lineage for a label
+    const [highlighted, setHighlighted] = useState<{ row: number; column: number } | undefined>(undefined);
+    const fade = ({ row, column }: { row?: number; column?: number }) =>
+        `transition-opacity ${highlighted !== undefined && row !== highlighted.row && column !== highlighted.column ? 'opacity-25' : ''}`;
+    const highlightOnHover = (row: number, column: number) => ({
+        onMouseEnter: () => setHighlighted({ row, column }),
+        onMouseLeave: () => setHighlighted(undefined),
+    });
+
     return (
         <div className='flex flex-col gap-3'>
             <table className='self-start text-sm' style={{ marginRight: `${marginRight}em` }}>
@@ -47,7 +57,8 @@ export function SignatureOverlapTable({
                                 key={lineages[j]}
                                 scope='col'
                                 style={{ height: `${headerHeight}em` }}
-                                className='p-0 align-bottom font-medium'
+                                className={`p-0 align-bottom font-medium ${fade({ column: j })}`}
+                                {...highlightOnHover(j, j)}
                             >
                                 {/* angled from the middle of the column up to the right */}
                                 <div className='relative h-full'>
@@ -63,17 +74,25 @@ export function SignatureOverlapTable({
                     {lineages.map((row, i) => (
                         // as high as a row of cells, also for the last row, which has none
                         <tr key={row} className='h-[calc(--spacing(7)+2px)]'>
-                            <th scope='row' className='pr-3 text-left font-medium whitespace-nowrap'>
+                            <th
+                                scope='row'
+                                className={`pr-3 text-left font-medium whitespace-nowrap ${fade({ row: i })}`}
+                                {...highlightOnHover(i, i)}
+                            >
                                 <LineageName lineage={row} color={colors.get(row)} />
                             </th>
-                            <td className='pr-2 text-right tabular-nums'>{sizes[i]}</td>
-                            <td className='px-2 text-right'>
+                            <td className={`pr-2 text-right tabular-nums ${fade({ row: i })}`}>{sizes[i]}</td>
+                            <td className={`px-2 text-right ${fade({ row: i })}`}>
                                 <UniqueCount lineage={row} unique={unique[i]} manualModeLink={manualModeLink} />
                             </td>
                             {columns
                                 .filter((j) => j > i)
                                 .map((j) => (
-                                    <td key={lineages[j]} className='p-px'>
+                                    <td
+                                        key={lineages[j]}
+                                        className={`p-px ${fade({ row: i, column: j })}`}
+                                        {...highlightOnHover(i, j)}
+                                    >
                                         <PairCell overlap={overlap} i={i} j={j} manualModeLink={manualModeLink} />
                                     </td>
                                 ))}
