@@ -5,16 +5,18 @@ import { useOrganismLayoutContext } from './OrganismLayout';
 import { type AnalysisMode } from '../../pageState/analysisFilter';
 import { modeIcon, modeTitle } from '../../pageState/modes';
 import { ModeAbout } from '../filterSidebar/InfoBlocks';
+import { HelpButton } from '../ui/HelpButton';
 
 /**
  * The filter panel of an analysis mode on the left, and on the right the panel for the
  * dataset filter (the same for all modes) above the results. The sidebar and the results
  * fill the height of the page, in their own shade of grey. The sidebar opens with the full title
- * of the mode, and below the filter it says what the mode shows, collapsed.
+ * of the mode, with an info icon next to it that says what the mode shows.
  *
  * Below lg, the sidebar sits above the results and is collapsed behind a button, so that a
  * phone shows the results first: the filters always have values, so there is something to show.
- * There, the title is only there for screen readers: the menu in the header names the page already.
+ * There, the title is only there for screen readers: the menu in the header names the page already,
+ * and the info icon sits next to the button instead.
  */
 export function ModePageLayout({
     mode,
@@ -30,39 +32,47 @@ export function ModePageLayout({
 }) {
     const { dataset, onDatasetChange } = useOrganismLayoutContext();
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+    const info = (
+        <HelpButton
+            info={
+                <div className='w-80 max-w-full text-sm font-normal text-gray-700'>
+                    <ModeAbout mode={mode} about={about} />
+                </div>
+            }
+            ariaLabel='About this mode'
+            size='small'
+            placement='right-start'
+            interactive
+        />
+    );
 
     return (
         <div className='flex-1 grid-cols-[300px_1fr] lg:grid'>
             <div className='bg-stone-200 px-4 py-3 lg:px-6'>
-                {/* The spacing is on the span: not-sr-only resets the margin and padding of the h1. */}
-                <h1 className='sr-only lg:not-sr-only'>
-                    <span className='mb-4 flex items-center gap-2 border-b border-stone-300 pb-3 text-base font-semibold text-stone-800'>
-                        <span className={`iconify ${modeIcon(mode)} shrink-0 text-lg`} />
-                        {modeTitle(mode)}
-                    </span>
-                </h1>
-                <button
-                    type='button'
-                    className='flex w-full items-center justify-between py-1 text-sm font-semibold text-gray-700 lg:hidden'
-                    aria-expanded={isSidebarOpen}
-                    onClick={() => setIsSidebarOpen((isOpen) => !isOpen)}
-                >
-                    Analysis filters
-                    <span className={`iconify text-xl ${isSidebarOpen ? 'mdi--chevron-up' : 'mdi--chevron-down'}`} />
-                </button>
-                <div className={`${isSidebarOpen ? 'mt-3 mb-3' : 'hidden'} lg:m-0 lg:block`}>
-                    {sidebar}
-                    {/* Collapsed until asked for, so that it doesn't compete with the filter. */}
-                    <details className='group mt-6 border-t border-stone-300 pt-4'>
-                        <summary className='flex cursor-pointer list-none items-center justify-between text-sm font-semibold text-gray-700 [&::-webkit-details-marker]:hidden'>
-                            About this mode
-                            <span className='iconify mdi--chevron-down text-xl group-open:rotate-180' />
-                        </summary>
-                        <div className='mt-2 text-sm text-gray-600'>
-                            <ModeAbout mode={mode} about={about} />
-                        </div>
-                    </details>
+                <div className='lg:mb-4 lg:flex lg:items-center lg:gap-2 lg:border-b lg:border-stone-300 lg:pb-3'>
+                    <h1 className='sr-only lg:not-sr-only'>
+                        <span className='flex items-center gap-2 text-base font-semibold text-stone-800'>
+                            <span className={`iconify ${modeIcon(mode)} shrink-0 text-lg`} />
+                            {modeTitle(mode)}
+                        </span>
+                    </h1>
+                    <div className='hidden lg:block'>{info}</div>
                 </div>
+                <div className='flex items-center gap-2 lg:hidden'>
+                    <button
+                        type='button'
+                        className='flex flex-1 items-center justify-between py-1 text-sm font-semibold text-gray-700'
+                        aria-expanded={isSidebarOpen}
+                        onClick={() => setIsSidebarOpen((isOpen) => !isOpen)}
+                    >
+                        Analysis filters
+                        <span
+                            className={`iconify text-xl ${isSidebarOpen ? 'mdi--chevron-up' : 'mdi--chevron-down'}`}
+                        />
+                    </button>
+                    {info}
+                </div>
+                <div className={`${isSidebarOpen ? 'mt-3 mb-3' : 'hidden'} lg:m-0 lg:block`}>{sidebar}</div>
             </div>
             {/* The dataset filter heads the results, on their background. */}
             <div className='flex min-w-0 flex-col bg-stone-50'>

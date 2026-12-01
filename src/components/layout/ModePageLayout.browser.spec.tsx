@@ -25,4 +25,18 @@ describe('ModePageLayout', () => {
 
         await expect.element(getByRole('heading', { level: 1 })).toHaveTextContent('Lineage Prevalence');
     });
+
+    it('says what the mode shows behind the info icon', async () => {
+        const { getByRole } = render(
+            <MemoryRouter>
+                <ModePageLayout mode='deconvolution' sidebar={<div>The filter</div>}>
+                    <div>The results</div>
+                </ModePageLayout>
+            </MemoryRouter>,
+        );
+
+        // There's one for wide and one for narrow screens; the specs don't load the CSS that hides one.
+        await getByRole('button', { name: 'About this mode' }).first().hover();
+        await expect.element(getByRole('tooltip')).toHaveTextContent('The share of each lineage of the panel');
+    });
 });
