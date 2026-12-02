@@ -11,6 +11,7 @@ const CORE_TEAM: Person[] = [
     { name: 'Chaoran Chen', github: 'chaoran-chen' },
     { name: 'Tanja Stadler', github: 'tanja819' },
     { name: 'Niko Beerenwinkel', github: 'beerenwinkel' },
+    { name: 'Pelin Icer Baykal', github: 'picerbaykal' },
 ];
 
 const FORMER_MEMBERS: Person[] = [{ name: 'Gordon J. Koehn', github: 'gordonkoehn' }];
