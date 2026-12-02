@@ -88,6 +88,24 @@ bind-mounted, so editing it and restarting the container is enough. No rebuild i
 CI publishes both images on every push to `main`:
 `ghcr.io/genspectrum/wasap-dashboard` and `ghcr.io/genspectrum/wasap-dashboard-lollipop-service`.
 
+## Staging
+
+To try a PR on staging, add the `staging` label to it. CI builds both images from the PR and
+pushes them tagged `staging` (and `pr-<number>`): `ghcr.io/genspectrum/wasap-dashboard:staging` and
+`ghcr.io/genspectrum/wasap-dashboard-lollipop-service:staging`. Watchtower on the server pulls the
+new images and restarts the staging containers. Later pushes to the PR are deployed too, as long
+as it has the label (see `.github/workflows/staging.yml`).
+
+Only one PR can be on staging at a time. Labeling a PR removes the label from any other PR and
+comments there that staging was taken over. Removing the label or closing the PR leaves staging
+as it is, until the next PR is labeled.
+
+The staging dashboard image is built with the `prod` target, so it uses the PR's
+`public/config.prod.example.json`. Its `lollipopServiceUrl` is prod's LolliPop service, so for
+now the staging dashboard uses prod's service, not the staging one (TODO).
+
+PRs from forks can't be deployed to staging, because their workflows can't push to the registry.
+
 ## Source layout
 
 ```
