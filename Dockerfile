@@ -3,6 +3,9 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
+# The commit shown on the about page; `.git` isn't in the build context.
+ARG GIT_COMMIT
+ENV GIT_COMMIT=$GIT_COMMIT
 RUN npm run build
 
 # Application without config, use bind mount to configure

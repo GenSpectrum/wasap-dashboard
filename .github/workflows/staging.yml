@@ -57,6 +57,9 @@ jobs:
                   push: true
                   tags: ${{ steps.meta.outputs.tags }}
                   labels: ${{ steps.meta.outputs.labels }}
+                  # Not `github.sha`: for a pull_request event, that's a merge commit that exists only in CI.
+                  build-args: |
+                      GIT_COMMIT=${{ github.event.pull_request.head.sha }}
 
     # A job of its own, so that it runs once, after both images are pushed.
     take-over:

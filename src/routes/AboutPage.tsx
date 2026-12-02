@@ -1,3 +1,5 @@
+import { GIT_COMMIT_SHORT, GIT_COMMIT_URL } from '../buildInfo';
+
 type Person = { name: string; github: string };
 
 // By last name.
@@ -343,6 +345,26 @@ export function AboutPage() {
                     <PeopleList people={CORE_TEAM} />
                     <h3 className='mt-4 mb-2 text-base font-semibold'>Former members</h3>
                     <PeopleList people={FORMER_MEMBERS} />
+                </section>
+
+                <section>
+                    <h2 className='mb-3 text-xl font-semibold'>Version</h2>
+                    <p className='text-gray-700'>
+                        This page was built from commit{' '}
+                        {GIT_COMMIT_URL === undefined ? (
+                            'unknown'
+                        ) : (
+                            <a
+                                className='link font-mono'
+                                href={GIT_COMMIT_URL}
+                                target='_blank'
+                                rel='noopener noreferrer'
+                            >
+                                {GIT_COMMIT_SHORT}
+                            </a>
+                        )}
+                        .
+                    </p>
                 </section>
 
                 {/* TODO: Contact section — GitHub issues link for suggestions and bugs, email for general questions. */}
