@@ -109,6 +109,7 @@ export function CooccurrencePage({ config }: { config: OrganismConfigFor<'cooccu
     return (
         <ModePageLayout
             mode='cooccurrence'
+            withGranularity={false}
             sidebar={
                 <FilterSidebar
                     withMeanProportion={false}
