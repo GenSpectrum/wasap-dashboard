@@ -13,7 +13,7 @@ const schema: RhydbSchema = {
 };
 
 describe('positionsCooccurrenceQuery', () => {
-    test('maps one symbol column per target, then groups by date + all of them, bare', () => {
+    test('maps one symbol column per target, then groups by all of them, bare, most reads first', () => {
         expect(
             positionsCooccurrenceQuery(schema, {}, [
                 { sequenceName: 'main', position: 241 },
@@ -21,7 +21,8 @@ describe('positionsCooccurrenceQuery', () => {
             ]).render(),
         ).toBe(
             'default.map({sym0 := main.at(241), sym1 := main.at(23403)})' +
-                '.group(by := {samplingDate, sym0, sym1}, aggs := {count := count()})',
+                '.group(by := {sym0, sym1}, aggs := {count := count()})' +
+                '.order(by := {count.desc(), sym0.asc(), sym1.asc()})',
         );
     });
 
@@ -32,7 +33,8 @@ describe('positionsCooccurrenceQuery', () => {
             ]).render(),
         ).toBe(
             "default.filter(locationName = 'Zürich (ZH)').map({sym0 := S.at(501)})" +
-                '.group(by := {samplingDate, sym0}, aggs := {count := count()})',
+                '.group(by := {sym0}, aggs := {count := count()})' +
+                '.order(by := {count.desc(), sym0.asc()})',
         );
     });
 });
@@ -43,15 +45,15 @@ describe('readCooccurrenceRows', () => {
         { sequenceName: 'main', position: 23403 },
     ];
 
-    test('reads date, one symbol per target in order, and count', () => {
-        expect(
-            readCooccurrenceRows([{ date: '2026-06-01', sym0: 'C', sym1: null, count: 5 }], 'date', targets),
-        ).toEqual([{ date: '2026-06-01', symbols: ['C', null], count: 5 }]);
+    test('reads one symbol per target in order, and count', () => {
+        expect(readCooccurrenceRows([{ sym0: 'C', sym1: null, count: 5 }], targets)).toEqual([
+            { symbols: ['C', null], count: 5 },
+        ]);
     });
 
     test('a missing symbol value is read as absent', () => {
-        expect(
-            readCooccurrenceRows([{ date: '2026-06-01', sym0: null, sym1: null, count: 1 }], 'date', targets),
-        ).toEqual([{ date: '2026-06-01', symbols: [null, null], count: 1 }]);
+        expect(readCooccurrenceRows([{ sym0: null, sym1: null, count: 1 }], targets)).toEqual([
+            { symbols: [null, null], count: 1 },
+        ]);
     });
 });
