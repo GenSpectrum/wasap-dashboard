@@ -1,6 +1,7 @@
 import { Fragment, type FC, type ReactNode, useEffect, useMemo, useState } from 'react';
 import { Link, type To } from 'react-router-dom';
 
+import { cooccurrenceTargets } from './cooccurrenceTargets';
 import { type ClinicalLapisSource, usePanelLineageJaccards } from './usePanelLineageJaccards';
 import {
     useAmpliconAnchor,
@@ -8,20 +9,15 @@ import {
     selectDiversePositions,
 } from '../../../../dataLayer/hooks/analyses/ampliconPositions';
 import {
-    cooccurrenceTargets,
     filterCooccurrenceByMinShare,
     useCooccurrence,
+    type CooccurrencePattern,
 } from '../../../../dataLayer/hooks/analyses/cooccurrence';
 import { useRhydbSchema } from '../../../../dataLayer/hooks/connection';
 import { useReferenceGenome } from '../../../../dataLayer/hooks/lookups/referenceGenome';
-import {
-    type CooccurrenceOverTimeDataMap,
-    type CooccurrencePattern,
-} from '../../../../dataLayer/overTime/CooccurrenceOverTimeData';
 import { type RhydbReadFilter } from '../../../../dataLayer/queries/filter';
 import { type PositionTarget } from '../../../../dataLayer/queries/mutationsOverTime';
 import { SubstitutionClass, type Substitution, type SequenceType } from '../../../../domain/mutations';
-import { type TemporalGranularity } from '../../../../domain/temporal';
 import { ampliconRange } from '../../../../externalData/fileBased/amplicons/ampliconRange';
 import { type AmpliconsConfig } from '../../../../externalData/fileBased/amplicons/ampliconsConfig';
 import { useAmplicons } from '../../../../externalData/fileBased/amplicons/useAmplicons';
@@ -50,7 +46,6 @@ import { Pagination } from '../../../ui/Pagination';
 type CooccurrenceBaseProps = {
     filter: RhydbReadFilter;
     sequenceType: SequenceType;
-    granularity: TemporalGranularity;
     /** Only patterns on at least this share of the reads over the time range are shown. */
     minShare: number;
     pageSizes: number[];
@@ -84,9 +79,9 @@ export type CooccurrenceProps =
       });
 
 export const Cooccurrence: FC<CooccurrenceProps> = (props) => {
-    const { filter, sequenceType, granularity } = props;
+    const { filter, sequenceType } = props;
     return (
-        <ErrorBoundary resetKeys={[filter, sequenceType, granularity, props]}>
+        <ErrorBoundary resetKeys={[filter, sequenceType, props]}>
             {props.positionSource === 'amplicon' ? (
                 <AmpliconCooccurrenceInner {...props} />
             ) : (
@@ -274,9 +269,9 @@ const CooccurrenceFromTargets: FC<{
     panel?: string[];
     lineageTree?: LineageTree;
 }> = ({ componentProps, targets, labels, contextNote, referenceSymbols, panel, lineageTree }) => {
-    const { filter, sequenceType, granularity } = componentProps;
+    const { filter, sequenceType } = componentProps;
 
-    const { data, isLoading, error } = useCooccurrence(filter, granularity, sequenceType, targets, labels);
+    const { data, isLoading, error } = useCooccurrence(filter, sequenceType, targets, labels);
 
     if (isLoading) {
         return <LoadingDisplay />;
@@ -286,7 +281,7 @@ const CooccurrenceFromTargets: FC<{
         throw error;
     }
 
-    if (data === null || data.getFirstAxisKeys().length === 0) {
+    if (data === null || data.length === 0) {
         return <NoDataDisplay />;
     }
 
@@ -304,7 +299,7 @@ const CooccurrenceFromTargets: FC<{
 };
 
 type CooccurrenceWithDataProps = {
-    data: CooccurrenceOverTimeDataMap;
+    data: CooccurrencePattern[];
     positionLabels: string[];
     originalComponentProps: CooccurrenceProps;
     referenceSymbols?: Record<string, string | undefined>;
@@ -327,13 +322,11 @@ type ShownRow = {
     matches: string[] | undefined;
 };
 
-type PatternShare = { pattern: CooccurrencePattern; count: number; share: number; isReference: boolean };
+type PatternShare = CooccurrencePattern & { share: number; isReference: boolean };
 
 /**
- * Flattened, not over-time: one row per pattern, its share of all reads across the whole
- * selected time range — the per-date band view got complicated to read once "which lineage is
- * this" became the actual question, so this collapses the date axis entirely instead of trying
- * to fit it in alongside a lineage column.
+ * One row per pattern with its share over the whole selected time range — not over time: a
+ * per-date view got hard to read once "which lineage is this" became the actual question.
  */
 const CooccurrenceWithData: FC<CooccurrenceWithDataProps> = ({
     data,
@@ -352,46 +345,18 @@ const CooccurrenceWithData: FC<CooccurrenceWithDataProps> = ({
     const [pageIndex, setPageIndex] = useState(0);
     const [pageSize, setPageSize] = useState(pageSizes[0]);
 
-    // Date axis collapsed to a single total per pattern — `hideGaps` (dropping empty date
-    // columns) has no effect on a sum, so the mean-proportion filter runs date-column-agnostic.
-    const filteredView = useMemo(
-        () => filterCooccurrenceByMinShare(data, originalComponentProps.minShare, false),
-        [data, originalComponentProps.minShare],
-    );
-
     const patternShares: PatternShare[] = useMemo(() => {
-        const dates = filteredView.getSecondAxisKeys();
-        // Only patterns with real data at every shown position — a partially-covered
-        // combination (some positions "?") isn't a haplotype, it's "we don't have data for
-        // part of this read" (e.g. an amplicon longer than what the reads actually span), and
-        // mixing it into the ranking crowds out the combinations that are actually resolved.
-        const fullyCovered = filteredView
-            .getFirstAxisKeys()
-            .filter((pattern) => positionLabels.every((label) => pattern.symbols[label] !== null));
-
-        const withCounts = fullyCovered.map((pattern) => {
-            let count = 0;
-            for (const date of dates) {
-                const value = filteredView.get(pattern, date);
-                if (value?.type === 'value') {
-                    count += value.count;
-                }
-            }
-            return { pattern, count };
-        });
-        const grandTotal = withCounts.reduce((sum, row) => sum + row.count, 0);
-        return withCounts
-            .map((row) => ({
-                ...row,
-                share: grandTotal > 0 ? row.count / grandTotal : 0,
-                isReference:
-                    referenceSymbols !== undefined &&
-                    positionLabels.every(
-                        (label) => formatSymbol(row.pattern.symbols[label]) === referenceSymbols[label],
-                    ),
-            }))
-            .sort((a, b) => b.count - a.count);
-    }, [filteredView, positionLabels, referenceSymbols]);
+        const shown = filterCooccurrenceByMinShare(data, originalComponentProps.minShare);
+        const grandTotal = shown.reduce((sum, { count }) => sum + count, 0);
+        return shown.map(({ symbols, count }) => ({
+            symbols,
+            count,
+            share: grandTotal > 0 ? count / grandTotal : 0,
+            isReference:
+                referenceSymbols !== undefined &&
+                positionLabels.every((label) => symbols[label] === referenceSymbols[label]),
+        }));
+    }, [data, originalComponentProps.minShare, positionLabels, referenceSymbols]);
 
     useEffect(() => setPageIndex(0), [patternShares, setPageIndex]);
 
@@ -446,10 +411,7 @@ const CooccurrenceWithData: FC<CooccurrenceWithDataProps> = ({
                           true,
                       ),
                   ]),
-            ...pageRows.map(({ pattern, count, share }) => {
-                const symbols = Object.fromEntries(
-                    positionLabels.map((label) => [label, formatSymbol(pattern.symbols[label])]),
-                );
+            ...pageRows.map(({ symbols, count, share }) => {
                 const rowKey = positionLabels.map((label) => symbols[label]).join('');
                 return shownRow(rowKey, symbols, count, share, false);
             }),
@@ -477,10 +439,10 @@ const CooccurrenceWithData: FC<CooccurrenceWithDataProps> = ({
     // already in memory, so the wrapper has nothing to await.
     // eslint-disable-next-line @typescript-eslint/require-await
     const getDownloadDataAsync = async (): Promise<Record<string, string | number>[]> =>
-        patternShares.map(({ pattern, count, share }) => {
+        patternShares.map(({ symbols, count, share }) => {
             const row: Record<string, string | number> = {};
             for (const label of positionLabels) {
-                row[label] = formatSymbol(pattern.symbols[label]);
+                row[label] = symbols[label];
             }
             row.reads = count;
             row.share = (share * 100).toFixed(2) + '%';
@@ -792,8 +754,4 @@ function substitutionsOf(
         .filter((label) => referenceSymbols?.[label] !== patternSymbols[label])
         .map((label) => substitutionFor(label, patternSymbols[label], sequenceType, referenceSymbols))
         .filter((substitution): substitution is Substitution => substitution !== null);
-}
-
-function formatSymbol(symbol: string | null | undefined): string {
-    return symbol ?? '?';
 }
