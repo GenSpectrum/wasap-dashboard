@@ -8,7 +8,14 @@ on:
         types: [labeled, synchronize]
 
 concurrency:
-    group: staging
+    # Runs that don't deploy get a group of their own: the concurrency group applies even when all jobs
+    # are skipped, so a shared group would let any push to any PR cancel a deploy. Same condition as
+    # build-and-push's `if`.
+    group: >-
+        ${{ github.event.pull_request.head.repo.full_name == github.repository &&
+        (github.event.action == 'labeled' && github.event.label.name == 'staging' ||
+        github.event.action != 'labeled' && contains(github.event.pull_request.labels.*.name, 'staging'))
+        && 'staging' || format('staging-skip-{0}', github.run_id) }}
     cancel-in-progress: true
 
 jobs:
