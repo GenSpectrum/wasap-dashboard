@@ -4,14 +4,14 @@ type Person = { name: string; github: string };
 
 // By last name.
 const CORE_TEAM: Person[] = [
+    { name: 'Niko Beerenwinkel', github: 'beerenwinkel' },
+    { name: 'Chaoran Chen', github: 'chaoran-chen' },
+    { name: 'Fabian Engelniederhammer', github: 'fengelniederhammer' },
     { name: 'Felix Hennig', github: 'fhennig' },
+    { name: 'Pelin Icer Baykal', github: 'picerbaykal' },
+    { name: 'Tanja Stadler', github: 'tanja819' },
     { name: 'Alexander Taepper', github: 'taepper' },
     { name: 'Ivan Topolsky', github: 'DrYak' },
-    { name: 'Fabian Engelniederhammer', github: 'fengelniederhammer' },
-    { name: 'Chaoran Chen', github: 'chaoran-chen' },
-    { name: 'Tanja Stadler', github: 'tanja819' },
-    { name: 'Niko Beerenwinkel', github: 'beerenwinkel' },
-    { name: 'Pelin Icer Baykal', github: 'picerbaykal' },
 ];
 
 const FORMER_MEMBERS: Person[] = [{ name: 'Gordon J. Koehn', github: 'gordonkoehn' }];
