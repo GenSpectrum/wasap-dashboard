@@ -8,15 +8,13 @@ import { type LineageTree } from '../../../externalData/fileBased/lineageTree/li
 import {
     DEFAULT_ENTROPY_CUTOFF_BITS,
     effectivePositionSource,
-    type BaseFilter,
     type CooccurrenceAnalysis,
 } from '../../../pageState/analysisFilter';
 
 /**
- * The co-occurrence bands of a mode that selects positions.
+ * The co-occurrence table of a mode that selects positions.
  */
 export function CooccurrenceResult({
-    base,
     analysis,
     filter,
     minShare,
@@ -27,7 +25,6 @@ export function CooccurrenceResult({
     amplicons,
     genomeAnnotationUrl,
 }: {
-    base: BaseFilter;
     analysis: CooccurrenceAnalysis;
     filter: RhydbReadFilter;
     /** Only patterns on at least this share of the reads are shown. */
@@ -48,7 +45,6 @@ export function CooccurrenceResult({
     const commonProps = {
         filter,
         sequenceType: analysis.sequenceType,
-        granularity: base.granularity,
         pageSizes: [20, 50, 100, 250],
         minShare,
         panel: analysis.panel,
