@@ -21,12 +21,15 @@ import { HelpButton } from '../ui/HelpButton';
 export function ModePageLayout({
     mode,
     about,
+    withGranularity = true,
     sidebar,
     children,
 }: {
     mode: AnalysisMode;
     /** In place of the mode's usual about text, where it depends on the organism. */
     about?: ReactNode;
+    /** Whether the dataset filter offers the granularity: not for a mode that shows nothing over time. */
+    withGranularity?: boolean;
     sidebar: ReactNode;
     children: ReactNode;
 }) {
@@ -76,7 +79,7 @@ export function ModePageLayout({
             </div>
             {/* The dataset filter heads the results, on their background. */}
             <div className='flex min-w-0 flex-col bg-stone-50'>
-                <DatasetFilterPanel value={dataset} onChange={onDatasetChange} />
+                <DatasetFilterPanel value={dataset} onChange={onDatasetChange} withGranularity={withGranularity} />
                 <div className='flex-1 space-y-4 p-4 lg:p-6'>{children}</div>
             </div>
         </div>

@@ -3,8 +3,10 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 
+import { GIT_COMMIT } from './buildInfo';
 import { loadAppConfig } from './config/appConfig';
 import { reportLocationToEmbeddingPage } from './embedding';
+import { getClientLogger } from './logging';
 import { routes } from './routes';
 import './index.css';
 
@@ -33,6 +35,8 @@ const queryClient = new QueryClient({
 });
 
 async function bootstrap() {
+    getClientLogger('wasap-dashboard').info(`Built from commit ${GIT_COMMIT ?? 'unknown'}`);
+
     await loadAppConfig();
 
     createRoot(document.getElementById('root')!).render(

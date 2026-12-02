@@ -1,0 +1,90 @@
+name: Staging
+
+# Deploys a PR to staging while it has the `staging` label. Watchtower on the server pulls the
+# `staging` images. Only one PR can be on staging: labeling a PR takes the label away from the others.
+
+on:
+    pull_request:
+        types: [labeled, synchronize]
+
+concurrency:
+    # Runs that don't deploy get a group of their own: the concurrency group applies even when all jobs
+    # are skipped, so a shared group would let any push to any PR cancel a deploy. Same condition as
+    # build-and-push's `if`.
+    group: >-
+        ${{ github.event.pull_request.head.repo.full_name == github.repository &&
+        (github.event.action == 'labeled' && github.event.label.name == 'staging' ||
+        github.event.action != 'labeled' && contains(github.event.pull_request.labels.*.name, 'staging'))
+        && 'staging' || format('staging-skip-{0}', github.run_id) }}
+    cancel-in-progress: true
+
+jobs:
+    build-and-push:
+        # Only for the staging label itself, not for other labels added to a PR on staging. PRs from forks
+        # can't push to the registry.
+        if: >-
+            github.event.pull_request.head.repo.full_name == github.repository &&
+            (github.event.action == 'labeled' && github.event.label.name == 'staging' ||
+            github.event.action != 'labeled' && contains(github.event.pull_request.labels.*.name, 'staging'))
+        runs-on: ubuntu-latest
+        strategy:
+            matrix:
+                include:
+                    # The prod target has the PR's prod config built in.
+                    # TODO: its lollipopServiceUrl is prod's, so the staging dashboard doesn't use the staging
+                    # LolliPop service yet.
+                    - image: ghcr.io/${{ github.repository }}
+                      context: .
+                      target: prod
+                    - image: ghcr.io/${{ github.repository }}-lollipop-service
+                      context: lollipop-service
+        permissions:
+            contents: read
+            packages: write
+        steps:
+            - uses: actions/checkout@v4
+              with:
+                  ref: ${{ github.event.pull_request.head.sha }}
+            - uses: docker/login-action@v3
+              with:
+                  registry: ghcr.io
+                  username: ${{ github.actor }}
+                  password: ${{ secrets.GITHUB_TOKEN }}
+            - uses: docker/metadata-action@v5
+              id: meta
+              with:
+                  images: ${{ matrix.image }}
+                  tags: |
+                      type=raw,value=staging
+                      type=ref,event=pr
+            - uses: docker/build-push-action@v6
+              with:
+                  context: ${{ matrix.context }}
+                  target: ${{ matrix.target }}
+                  push: true
+                  tags: ${{ steps.meta.outputs.tags }}
+                  labels: ${{ steps.meta.outputs.labels }}
+                  # Not `github.sha`: for a pull_request event, that's a merge commit that exists only in CI.
+                  build-args: |
+                      GIT_COMMIT=${{ github.event.pull_request.head.sha }}
+
+    # A job of its own, so that it runs once, after both images are pushed.
+    take-over:
+        needs: build-and-push
+        runs-on: ubuntu-latest
+        permissions:
+            issues: write
+            pull-requests: write
+        env:
+            GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+            GH_REPO: ${{ github.repository }}
+            PR: ${{ github.event.pull_request.number }}
+        steps:
+            - name: Take staging over from other PRs
+              if: github.event.action == 'labeled'
+              run: |
+                  for other in $(gh pr list --label staging --state open --json number --jq ".[].number | select(. != $PR)"); do
+                    gh pr edit "$other" --remove-label staging
+                    gh pr comment "$other" --body "Staging was taken over by #$PR, so this PR is no longer deployed there. Add the \`staging\` label again to deploy it."
+                  done
+                  gh pr comment "$PR" --body "Deployed to staging. New pushes to this PR are deployed too, as long as it has the \`staging\` label."

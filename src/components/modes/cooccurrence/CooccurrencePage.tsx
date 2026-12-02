@@ -109,6 +109,7 @@ export function CooccurrencePage({ config }: { config: OrganismConfigFor<'cooccu
     return (
         <ModePageLayout
             mode='cooccurrence'
+            withGranularity={false}
             sidebar={
                 <FilterSidebar
                     withMeanProportion={false}
@@ -145,7 +146,6 @@ export function CooccurrencePage({ config }: { config: OrganismConfigFor<'cooccu
                 </NothingSelected>
             ) : isFilterPending ? undefined : (
                 <CooccurrenceResult
-                    base={base}
                     analysis={analysis}
                     filter={filter}
                     minShare={analysis.minShare ?? 0}

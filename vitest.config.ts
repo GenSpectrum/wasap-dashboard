@@ -11,9 +11,10 @@ const BROWSER_SPEC_PATTERNS = ['src/**/*.browser.{test,spec}.tsx'];
 // pages half-way through the run. That's what made the browser tests flaky: specs failing with
 // "Failed to fetch dynamically imported module", runs hanging, or two copies of React ("Invalid
 // hook call"). The dependencies of package.json are covered as they are added; a new subpath
-// import (like `dayjs/esm/...`) or test library has to be added here.
+// import (like `dayjs/esm/...`) or test library has to be added here. Fonts are left out: they are
+// only CSS and font files, nothing to pre-bundle.
 const BROWSER_PREBUNDLED_DEPENDENCIES = [
-    ...Object.keys(packageJson.dependencies),
+    ...Object.keys(packageJson.dependencies).filter((name) => !name.startsWith('@fontsource/')),
     'dayjs/esm',
     'dayjs/esm/plugin/advancedFormat',
     'dayjs/esm/plugin/isoWeek',

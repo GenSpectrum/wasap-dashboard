@@ -29,6 +29,12 @@ describe('AppHeader', () => {
         await expect.element(getByLabelText('Virus')).toBeVisible();
     });
 
+    it('shows the logo, named by its alt text', async () => {
+        const { getByRole } = renderHeader('/wastewater/covid/manual');
+
+        await expect.element(getByRole('img', { name: 'W-ASAP Wastewater Dashboard' })).toBeVisible();
+    });
+
     it('shows the mode tabs of the organism that is open', async () => {
         const { getByRole } = renderHeader('/wastewater/covid/manual');
 
