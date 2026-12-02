@@ -286,6 +286,131 @@
                     "L": { "uniprot": "O36635" }
                 }
             }
+        },
+        {
+            "genSpectrumOrganismName": "fluaH1",
+            "name": "Influenza A H1 (HA)",
+            "path": "/flu-a-h1",
+            "linkTemplate": {},
+            "manualAnalysisModeEnabled": true,
+            "lapisBaseUrl": "https://lapis.wasap.genspectrum.org/flua_h1",
+            "rhydb": {
+                "url": "https://rhydb.wasap.genspectrum.org",
+                "table": "flua_h1",
+                "samplingDateColumn": "samplingDate",
+                "locationNameColumn": "locationName",
+                "sampleIdColumn": "sampleId",
+                "batchIdColumn": "batchId"
+            },
+            "browseDataUrl": "https://db.wasap.genspectrum.org/flua_h1/search",
+            "browseDataDescription": "Browse the data in the W-ASAP Loculus instance.",
+            "defaultLocationName": "Zürich (ZH)",
+            "filterDefaults": {
+                "manual": {
+                    "mode": "manual",
+                    "sequenceType": "nucleotide"
+                }
+            }
+        },
+        {
+            "genSpectrumOrganismName": "fluaH3",
+            "name": "Influenza A H3 (HA)",
+            "path": "/flu-a-h3",
+            "linkTemplate": {},
+            "manualAnalysisModeEnabled": true,
+            "lapisBaseUrl": "https://lapis.wasap.genspectrum.org/flua_h3",
+            "rhydb": {
+                "url": "https://rhydb.wasap.genspectrum.org",
+                "table": "flua_h3",
+                "samplingDateColumn": "samplingDate",
+                "locationNameColumn": "locationName",
+                "sampleIdColumn": "sampleId",
+                "batchIdColumn": "batchId"
+            },
+            "browseDataUrl": "https://db.wasap.genspectrum.org/flua_h3/search",
+            "browseDataDescription": "Browse the data in the W-ASAP Loculus instance.",
+            "defaultLocationName": "Zürich (ZH)",
+            "filterDefaults": {
+                "manual": {
+                    "mode": "manual",
+                    "sequenceType": "nucleotide"
+                }
+            }
+        },
+        {
+            "genSpectrumOrganismName": "fluaN1",
+            "name": "Influenza A N1 (NA)",
+            "path": "/flu-a-n1",
+            "linkTemplate": {},
+            "manualAnalysisModeEnabled": true,
+            "lapisBaseUrl": "https://lapis.wasap.genspectrum.org/flua_n1",
+            "rhydb": {
+                "url": "https://rhydb.wasap.genspectrum.org",
+                "table": "flua_n1",
+                "samplingDateColumn": "samplingDate",
+                "locationNameColumn": "locationName",
+                "sampleIdColumn": "sampleId",
+                "batchIdColumn": "batchId"
+            },
+            "browseDataUrl": "https://db.wasap.genspectrum.org/flua_n1/search",
+            "browseDataDescription": "Browse the data in the W-ASAP Loculus instance.",
+            "defaultLocationName": "Zürich (ZH)",
+            "filterDefaults": {
+                "manual": {
+                    "mode": "manual",
+                    "sequenceType": "nucleotide"
+                }
+            }
+        },
+        {
+            "genSpectrumOrganismName": "fluaN2",
+            "name": "Influenza A N2 (NA)",
+            "path": "/flu-a-n2",
+            "linkTemplate": {},
+            "manualAnalysisModeEnabled": true,
+            "lapisBaseUrl": "https://lapis.wasap.genspectrum.org/flua_n2",
+            "rhydb": {
+                "url": "https://rhydb.wasap.genspectrum.org",
+                "table": "flua_n2",
+                "samplingDateColumn": "samplingDate",
+                "locationNameColumn": "locationName",
+                "sampleIdColumn": "sampleId",
+                "batchIdColumn": "batchId"
+            },
+            "browseDataUrl": "https://db.wasap.genspectrum.org/flua_n2/search",
+            "browseDataDescription": "Browse the data in the W-ASAP Loculus instance.",
+            "defaultLocationName": "Zürich (ZH)",
+            "filterDefaults": {
+                "manual": {
+                    "mode": "manual",
+                    "sequenceType": "nucleotide"
+                }
+            }
+        },
+        {
+            "genSpectrumOrganismName": "fluaMP",
+            "name": "Influenza A MP (M1)",
+            "path": "/flu-a-mp",
+            "linkTemplate": {},
+            "manualAnalysisModeEnabled": true,
+            "lapisBaseUrl": "https://lapis.wasap.genspectrum.org/flua_mp",
+            "rhydb": {
+                "url": "https://rhydb.wasap.genspectrum.org",
+                "table": "flua_mp",
+                "samplingDateColumn": "samplingDate",
+                "locationNameColumn": "locationName",
+                "sampleIdColumn": "sampleId",
+                "batchIdColumn": "batchId"
+            },
+            "browseDataUrl": "https://db.wasap.genspectrum.org/flua_mp/search",
+            "browseDataDescription": "Browse the data in the W-ASAP Loculus instance.",
+            "defaultLocationName": "Zürich (ZH)",
+            "filterDefaults": {
+                "manual": {
+                    "mode": "manual",
+                    "sequenceType": "nucleotide"
+                }
+            }
         }
     ]
 }
