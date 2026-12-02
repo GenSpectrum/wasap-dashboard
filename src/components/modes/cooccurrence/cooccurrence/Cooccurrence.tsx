@@ -8,11 +8,7 @@ import {
     labelFor,
     selectDiversePositions,
 } from '../../../../dataLayer/hooks/analyses/ampliconPositions';
-import {
-    filterCooccurrenceByMinShare,
-    useCooccurrence,
-    type CooccurrencePattern,
-} from '../../../../dataLayer/hooks/analyses/cooccurrence';
+import { useCooccurrence, type CooccurrencePattern } from '../../../../dataLayer/hooks/analyses/cooccurrence';
 import { useRhydbSchema } from '../../../../dataLayer/hooks/connection';
 import { useReferenceGenome } from '../../../../dataLayer/hooks/lookups/referenceGenome';
 import { type RhydbReadFilter } from '../../../../dataLayer/queries/filter';
@@ -322,7 +318,7 @@ type ShownRow = {
     matches: string[] | undefined;
 };
 
-type PatternShare = CooccurrencePattern & { share: number; isReference: boolean };
+type PatternShare = CooccurrencePattern & { isReference: boolean };
 
 /**
  * One row per pattern with its share over the whole selected time range — not over time: a
@@ -345,18 +341,18 @@ const CooccurrenceWithData: FC<CooccurrenceWithDataProps> = ({
     const [pageIndex, setPageIndex] = useState(0);
     const [pageSize, setPageSize] = useState(pageSizes[0]);
 
-    const patternShares: PatternShare[] = useMemo(() => {
-        const shown = filterCooccurrenceByMinShare(data, originalComponentProps.minShare);
-        const grandTotal = shown.reduce((sum, { count }) => sum + count, 0);
-        return shown.map(({ symbols, count }) => ({
-            symbols,
-            count,
-            share: grandTotal > 0 ? count / grandTotal : 0,
-            isReference:
-                referenceSymbols !== undefined &&
-                positionLabels.every((label) => symbols[label] === referenceSymbols[label]),
-        }));
-    }, [data, originalComponentProps.minShare, positionLabels, referenceSymbols]);
+    const patternShares: PatternShare[] = useMemo(
+        () =>
+            data
+                .filter((pattern) => pattern.share >= originalComponentProps.minShare)
+                .map((pattern) => ({
+                    ...pattern,
+                    isReference:
+                        referenceSymbols !== undefined &&
+                        positionLabels.every((label) => pattern.symbols[label] === referenceSymbols[label]),
+                })),
+        [data, originalComponentProps.minShare, positionLabels, referenceSymbols],
+    );
 
     useEffect(() => setPageIndex(0), [patternShares, setPageIndex]);
 

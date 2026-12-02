@@ -33,11 +33,13 @@ export const MAX_COOCCURRENCE_POSITIONS = 10;
 
 /**
  * A combination of symbols observed across the queried positions, keyed by the position's own
- * label (`501`, or `S:501` for amino acid — see `parsePositionToken`), and the reads carrying it.
+ * label (`501`, or `S:501` for amino acid — see `parsePositionToken`), the reads carrying it, and
+ * their share of all the reads covered at every position.
  */
 export type CooccurrencePattern = {
     symbols: Record<string, string>;
     count: number;
+    share: number;
 };
 
 export type CooccurrenceResult = {
@@ -99,7 +101,7 @@ export function useCooccurrence(
 // --- pure helpers (exported for tests) --------------------------------------
 
 /**
- * The rows with a known symbol at every position, labelled, in the query's order.
+ * The rows with a known symbol at every position, labelled, with their share, in the query's order.
  * Rows missing a position are dropped: they're not a full haplotype.
  */
 export function buildCooccurrencePatterns(
@@ -112,17 +114,10 @@ export function buildCooccurrencePatterns(
     // it (reported upstream): a `filter` on the positions before the `map` takes about twice as
     // long, and one on the `sym` columns after the `map` times out.
     const complete = rows.filter((row) => row.symbols.every((symbol) => symbol !== null && symbol !== unknown));
+    const total = complete.reduce((sum, row) => sum + row.count, 0);
     return complete.map((row) => ({
         symbols: Object.fromEntries(positionLabels.map((label, index) => [label, row.symbols[index]!])),
         count: row.count,
+        share: row.count / total,
     }));
-}
-
-/** The patterns on at least `minShare` of the reads (of those covered at every position). */
-export function filterCooccurrenceByMinShare(
-    patterns: readonly CooccurrencePattern[],
-    minShare: number,
-): CooccurrencePattern[] {
-    const total = patterns.reduce((sum, pattern) => sum + pattern.count, 0);
-    return patterns.filter((pattern) => pattern.count / total >= minShare);
 }
