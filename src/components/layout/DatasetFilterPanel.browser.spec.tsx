@@ -27,7 +27,13 @@ const dataset: DatasetFilter = {
     granularity: 'day',
 };
 
-function Harness({ onChange }: { onChange: (value: DatasetFilter) => void }) {
+function Harness({
+    onChange,
+    withGranularity,
+}: {
+    onChange: (value: DatasetFilter) => void;
+    withGranularity?: boolean;
+}) {
     const [value, setValue] = useState(dataset);
 
     return (
@@ -37,12 +43,13 @@ function Harness({ onChange }: { onChange: (value: DatasetFilter) => void }) {
                 onChange(newValue);
                 setValue(newValue);
             }}
+            withGranularity={withGranularity}
         />
     );
 }
 
 /** With the locations in RhyDB's column `locationColumn`, which needn't be named like the URL param. */
-function renderPanel(onChange = vi.fn(), locationColumn = schema.locationName) {
+function renderPanel(onChange = vi.fn(), locationColumn = schema.locationName, withGranularity?: boolean) {
     vi.stubGlobal(
         'fetch',
         vi.fn().mockImplementation(() =>
@@ -70,7 +77,7 @@ function renderPanel(onChange = vi.fn(), locationColumn = schema.locationName) {
                 url='https://rhydb.example.org/covid'
                 schema={{ ...schema, locationName: locationColumn }}
             >
-                <Harness onChange={onChange} />
+                <Harness onChange={onChange} withGranularity={withGranularity} />
             </ConnectionProvider>
         </QueryClientProvider>,
     );
@@ -87,6 +94,13 @@ describe('DatasetFilterPanel', () => {
             .element(getByRole('button', { name: `Sampling locations: ${DEFAULT_LOCATION}` }))
             .toBeInTheDocument();
         await expect.element(getByRole('radiogroup', { name: 'Granularity' })).toBeInTheDocument();
+    });
+
+    it('leaves out the granularity without withGranularity', async () => {
+        const { getByRole } = renderPanel(vi.fn(), schema.locationName, false);
+
+        await expect.element(getByRole('region', { name: 'Dataset' })).toBeInTheDocument();
+        await expect.element(getByRole('radiogroup', { name: 'Granularity' })).not.toBeInTheDocument();
     });
 
     it("offers the locations of RhyDB's location column, not of the URL param's name", async () => {
