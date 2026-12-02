@@ -40,11 +40,13 @@ export type RhydbInstanceConfig = z.infer<typeof rhydbInstanceConfigSchema>;
 
 /**
  * URL templates containing the placeholder '{{mutation}}', which are used to construct
- * URLs to mutations in the mutations-over-time component.
+ * URLs to mutations in the mutations-over-time component. Either can be left
+ * out, and the mutations of that type then aren't linked: for an organism with
+ * no page whose coordinates match its reference, like the influenza segments.
  */
 export const linkTemplateSchema = z.object({
-    nucleotideMutation: z.string(),
-    aminoAcidMutation: z.string(),
+    nucleotideMutation: z.string().optional(),
+    aminoAcidMutation: z.string().optional(),
 });
 export type LinkTemplate = z.infer<typeof linkTemplateSchema>;
 
