@@ -2,6 +2,7 @@ import { GIT_COMMIT_SHORT, GIT_COMMIT_URL } from '../buildInfo';
 
 type Person = { name: string; github: string };
 
+// Ordered like paper authors: most hands-on contributors first, PIs last.
 const CORE_TEAM: Person[] = [
     { name: 'Felix Hennig', github: 'fhennig' },
     { name: 'Alexander Taepper', github: 'taepper' },
