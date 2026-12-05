@@ -2,16 +2,16 @@ import { GIT_COMMIT_SHORT, GIT_COMMIT_URL } from '../buildInfo';
 
 type Person = { name: string; github: string };
 
-// By last name.
+// Ordered like paper authors: most hands-on contributors first, PIs last.
 const CORE_TEAM: Person[] = [
-    { name: 'Niko Beerenwinkel', github: 'beerenwinkel' },
-    { name: 'Chaoran Chen', github: 'chaoran-chen' },
-    { name: 'Fabian Engelniederhammer', github: 'fengelniederhammer' },
     { name: 'Felix Hennig', github: 'fhennig' },
-    { name: 'Pelin Icer Baykal', github: 'picerbaykal' },
-    { name: 'Tanja Stadler', github: 'tanja819' },
     { name: 'Alexander Taepper', github: 'taepper' },
     { name: 'Ivan Topolsky', github: 'DrYak' },
+    { name: 'Pelin Icer Baykal', github: 'picerbaykal' },
+    { name: 'Fabian Engelniederhammer', github: 'fengelniederhammer' },
+    { name: 'Chaoran Chen', github: 'chaoran-chen' },
+    { name: 'Tanja Stadler', github: 'tanja819' },
+    { name: 'Niko Beerenwinkel', github: 'beerenwinkel' },
 ];
 
 const FORMER_MEMBERS: Person[] = [{ name: 'Gordon J. Koehn', github: 'gordonkoehn' }];
