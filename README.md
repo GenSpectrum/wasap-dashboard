@@ -6,7 +6,7 @@ Additionally, it allows experts to break down a variant's signal by amplicon and
 
 ## Development
 
-The application is a **Vite + React SPA**.
+The application is a **Vite + React SPA**. It needs Node 26 (see `.nvmrc`; `nvm use` picks it up).
 
 ```sh
 npm install
