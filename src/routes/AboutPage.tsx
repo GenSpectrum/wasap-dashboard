@@ -238,9 +238,9 @@ function DataProcessingInfo() {
 
             <h3 className='mt-4 mb-2 text-base font-semibold'>Translation</h3>
             <p className='text-gray-700'>
-                For the amino acid view,{' '}
-                <ExternalLink href='https://github.com/cbg-ethz/sr2silo'>sr2silo</ExternalLink> translates and aligns
-                the reads with <ExternalLink href='https://github.com/bbuchfink/diamond'>DIAMOND</ExternalLink>.
+                For the amino acid view, <ExternalLink href='https://github.com/cbg-ethz/sr2silo'>sr2silo</ExternalLink>{' '}
+                translates and aligns the reads with{' '}
+                <ExternalLink href='https://github.com/bbuchfink/diamond'>DIAMOND</ExternalLink>.
             </p>
 
             <h3 className='mt-4 mb-2 text-base font-semibold'>Database</h3>
