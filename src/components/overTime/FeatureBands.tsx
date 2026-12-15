@@ -183,14 +183,14 @@ export function FeatureBands<F>({
                                 {rowLabelHeader}
                             </SortableHeader>
                             {extraColumn !== undefined && <th className='px-2'>{extraColumn.header}</th>}
-                            <SortableHeader column='meanProportion' sort={sort} onSortChange={onSortChange}>
-                                Mean proportion
-                            </SortableHeader>
                             {jaccardIndices !== undefined && (
                                 <SortableHeader column='jaccardIndex' sort={sort} onSortChange={onSortChange}>
                                     Jaccard index
                                 </SortableHeader>
                             )}
+                            <SortableHeader column='meanProportion' sort={sort} onSortChange={onSortChange}>
+                                Mean proportion
+                            </SortableHeader>
                             <th className='w-full p-0'>
                                 {/* One equally wide slot per bucket, like the band's own
                                     hover columns, so a label sits above its bucket. The minimum width keeps
@@ -238,9 +238,6 @@ export function FeatureBands<F>({
                                                   {extraColumn.render(label)}
                                               </td>
                                           )}
-                                          <td className='px-2 text-center whitespace-nowrap'>
-                                              {formatMeanProportion(meanProportions[label])}
-                                          </td>
                                           {jaccardIndices !== undefined && (
                                               <td
                                                   className={`px-2 text-center whitespace-nowrap ${style?.cellClassNames?.jaccardIndex ?? jaccardIndexShading(jaccardIndices[label])}`}
@@ -248,6 +245,9 @@ export function FeatureBands<F>({
                                                   {formatJaccardIndex(jaccardIndices[label])}
                                               </td>
                                           )}
+                                          <td className='px-2 text-center whitespace-nowrap'>
+                                              {formatMeanProportion(meanProportions[label])}
+                                          </td>
                                           <td className={`p-0 ${style?.cellClassNames?.band ?? ''}`}>
                                               <BandRow
                                                   values={rows[rowIndex] ?? []}
