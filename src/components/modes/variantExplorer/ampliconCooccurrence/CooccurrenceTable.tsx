@@ -214,23 +214,13 @@ export function CooccurrenceTable({ amplicons, dateRanges, jaccardIndices, minJa
             rowStyle={rowStyle}
             headerInfo={{
                 meanProportion: (
-                    <>
-                        <p>
-                            The share of the reads covering all of the row&apos;s mutations that carry all of them, over
-                            the whole time range.
-                        </p>
-                        <p className='text-gray-500 italic'>
-                            All reads are pooled, so dates with many reads count for more than dates with few.
-                        </p>
-                    </>
+                    <p>
+                        The share of the reads covering all of the row&apos;s mutations that carry all of them, over the
+                        whole time range.
+                    </p>
                 ),
                 jaccardIndex: (
-                    <>
-                        <p>How specific the row&apos;s mutations together are to the variant, in clinical sequences.</p>
-                        <p className='text-gray-500 italic'>
-                            The sequences with both all of the mutations and the variant, out of those with either.
-                        </p>
-                    </>
+                    <p>How specific the row&apos;s mutations together are to the variant, in clinical sequences.</p>
                 ),
             }}
             jaccardLegend={
