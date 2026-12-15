@@ -140,7 +140,9 @@ function DataInfo() {
             <p>
                 Since wastewater pools viruses from many infected people, each sample contains a mix of variants. The
                 dashboard shows the individual reads from each sample, which makes it possible to track mutations over
-                time and across locations.
+                time and across locations. (See video on{' '}
+                <ExternalLink href='https://youtu.be/ss1K3j3iSpQ'>Youtube</ExternalLink> demonstrating how to track
+                mutations).
             </p>
             <p>
                 Read depth varies considerably between samples; after processing, the largest samples contain about 2.25
@@ -192,6 +194,32 @@ function DataProcessingInfo() {
                 <li>Reads are removed when the mean quality over a sliding window of 10 bases falls below 30.</li>
             </ul>
 
+            <h3 className='mt-4 mb-2 text-base font-semibold'>Alignment</h3>
+            <p className='text-gray-700'>
+                As part of V-pipe, reads are aligned with{' '}
+                <ExternalLink href='https://github.com/lh3/bwa'>BWA</ExternalLink> to the reference genome:
+            </p>
+            <ul className='mt-2 list-disc pl-8 text-gray-700'>
+                <li>
+                    SARS-CoV-2:{' '}
+                    <ExternalLink href='https://www.ncbi.nlm.nih.gov/nuccore/1798174254'>
+                        Wuhan-Hu-1, NC_045512.2
+                    </ExternalLink>
+                </li>
+                <li>
+                    RSV-A:{' '}
+                    <ExternalLink href='https://www.ncbi.nlm.nih.gov/nuccore/2655169068'>
+                        hRSV/A/England/397/2017, PP109421.1
+                    </ExternalLink>
+                </li>
+                <li>
+                    RSV-B:{' '}
+                    <ExternalLink href='https://www.ncbi.nlm.nih.gov/nuccore/2425566180'>
+                        hRSV/B/Australia/VIC-RCH056/2019, OP975389.1
+                    </ExternalLink>
+                </li>
+            </ul>
+
             <h3 className='mt-4 mb-2 text-base font-semibold'>Subsampling</h3>
             <p className='text-gray-700'>
                 To keep queries fast and predictable, each sample is randomly subsampled to at most 4.5 million BAM
@@ -208,17 +236,11 @@ function DataProcessingInfo() {
                 result, the read count is roughly half the number of subsampled BAM records.
             </p>
 
-            <h3 className='mt-4 mb-2 text-base font-semibold'>Alignment</h3>
+            <h3 className='mt-4 mb-2 text-base font-semibold'>Translation</h3>
             <p className='text-gray-700'>
-                As part of V-pipe, reads are aligned with{' '}
-                <ExternalLink href='https://github.com/lh3/bwa'>BWA</ExternalLink> to the reference genome (for
-                SARS-CoV-2,{' '}
-                <ExternalLink href='https://www.ncbi.nlm.nih.gov/nuccore/1798174254'>
-                    Wuhan-Hu-1, NC_045512.2
-                </ExternalLink>
-                ). For the amino acid view,{' '}
-                <ExternalLink href='https://github.com/cbg-ethz/sr2silo'>sr2silo</ExternalLink> translates and aligns
-                the reads with <ExternalLink href='https://github.com/bbuchfink/diamond'>DIAMOND</ExternalLink>.
+                For the amino acid view, <ExternalLink href='https://github.com/cbg-ethz/sr2silo'>sr2silo</ExternalLink>{' '}
+                translates and aligns the reads with{' '}
+                <ExternalLink href='https://github.com/bbuchfink/diamond'>DIAMOND</ExternalLink>.
             </p>
 
             <h3 className='mt-4 mb-2 text-base font-semibold'>Database</h3>
