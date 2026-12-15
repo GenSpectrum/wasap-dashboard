@@ -25,11 +25,13 @@ type MutationsSwissModelStatProps = {
     projectTitle: string;
     /** The organism's `publicUrlTemplate`, for the annotations to link back to this page, with its dates. */
     publicUrlTemplate: string | undefined;
+    /** Also the mutations no read has, at 0%. Without, they are left out. */
+    includeUnseen?: boolean;
 };
 
 /**
  * Amino acid mutations on their 3D structures at SWISS-MODEL, coloured by their mean proportion in
- * the wastewater like the mutations over time are. Mutations no read has are left out.
+ * the wastewater like the mutations over time are.
  */
 export const MutationsSwissModelStat: FC<MutationsSwissModelStatProps> = ({
     displayMutations,
@@ -38,6 +40,7 @@ export const MutationsSwissModelStat: FC<MutationsSwissModelStatProps> = ({
     proteins,
     projectTitle,
     publicUrlTemplate,
+    includeUnseen = false,
 }) => {
     const hasMutations = displayMutations !== undefined && displayMutations.length > 0;
     // The same query as the mutations over time on the page make, so it comes from the cache.
@@ -55,7 +58,7 @@ export const MutationsSwissModelStat: FC<MutationsSwissModelStatProps> = ({
     const mutations = useMemo(
         () =>
             data?.overallMutations
-                .filter((entry) => entry.count > 0)
+                .filter((entry) => includeUnseen || entry.count > 0)
                 .map((entry): SwissModelMutation => {
                     // Rounded, so that new reads that hardly change it still find the kept project
                     // (see `uploadKeyOf`); the colour is of the rounded proportion too, to match.
@@ -66,7 +69,7 @@ export const MutationsSwissModelStat: FC<MutationsSwissModelStatProps> = ({
                         note: `${roundToSignificantDigits(proportion * 100, 2)}%`,
                     };
                 }),
-        [data, colorScale],
+        [data, colorScale, includeUnseen],
     );
 
     if (!hasMutations) {
