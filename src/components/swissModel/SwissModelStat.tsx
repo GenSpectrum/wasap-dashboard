@@ -28,6 +28,11 @@ type SwissModelStatProps = {
     info?: ReactNode;
     /** The public URL of the page, which the annotations link back to; without it, they don't. */
     sourceUrl?: string;
+    /**
+     * Why there is nothing to upload, when `mutations` is empty, e.g. that no read has them. Without
+     * it, the stat says that none are on a protein of the config, as that is what leaves them out.
+     */
+    emptyMessage?: string;
 };
 
 /**
@@ -47,6 +52,7 @@ export const SwissModelStat: FC<SwissModelStatProps> = ({
     colorMeaning,
     info,
     sourceUrl,
+    emptyMessage,
 }) => {
     const { annotations, proteins: usedProteins } = useMemo(
         () => toSwissModelAnnotations(mutations ?? [], proteins),
@@ -121,7 +127,16 @@ export const SwissModelStat: FC<SwissModelStatProps> = ({
                     )}
                 </div>
                 <div className='stat-desc text-wrap'>
-                    {describe({ isLoading: mutations === undefined, loadError, count, error, projectId, colorMeaning })}
+                    {describe({
+                        isLoading: mutations === undefined,
+                        loadError,
+                        isEmpty: mutations?.length === 0,
+                        emptyMessage,
+                        count,
+                        error,
+                        projectId,
+                        colorMeaning,
+                    })}
                 </div>
             </div>
         </div>
@@ -131,6 +146,8 @@ export const SwissModelStat: FC<SwissModelStatProps> = ({
 function describe({
     isLoading,
     loadError,
+    isEmpty,
+    emptyMessage,
     count,
     error,
     projectId,
@@ -138,6 +155,8 @@ function describe({
 }: {
     isLoading: boolean;
     loadError: Error | null | undefined;
+    isEmpty: boolean;
+    emptyMessage: string | undefined;
     count: number;
     error: Error | null;
     projectId: string | undefined;
@@ -148,6 +167,9 @@ function describe({
     }
     if (isLoading) {
         return 'Loading …';
+    }
+    if (isEmpty && emptyMessage !== undefined) {
+        return emptyMessage;
     }
     if (count === 0) {
         return 'None of the mutations are on a protein SWISS-MODEL has structures of.';
