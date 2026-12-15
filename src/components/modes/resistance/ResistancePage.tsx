@@ -45,6 +45,7 @@ export function ResistancePage({ config }: { config: OrganismConfigFor<'resistan
                     analysis={analysis}
                     filter={filter}
                     granularity={base.granularity}
+                    config={config}
                     onProportionRangeChange={(proportionRange) =>
                         setPageState((pageState) => ({
                             ...pageState,

@@ -69,7 +69,7 @@ export function useSwissModelProject(
  *
  * The colours are part of it because a project's colours can't change after the upload: with other
  * colours, its structures would no longer match what the page shows. Note that this is live: when the
- * colours follow a setting, e.g. the root of the colour scale (see `SignatureSwissModelStat`), changing
+ * colours follow a setting, e.g. the root of the colour scale (see `MutationsSwissModelStat`), changing
  * it swaps the links for the upload button at once, or for the project kept for the new colours.
  */
 export function uploadKeyOf(projectTitle: string, annotations: SwissModelAnnotation[]): string {

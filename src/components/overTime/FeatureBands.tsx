@@ -122,6 +122,11 @@ export interface FeatureBandsProps<F> {
      * Jaccard index (see `LegendSwatch` and `LegendEntry`). Only shown with `jaccardIndices`.
      */
     jaccardLegend?: ReactNode;
+    /**
+     * What the value columns mean, shown when hovering their headers, in place of the general
+     * explanations (`MEAN_PROPORTION_INFO`, `JACCARD_INDEX_INFO`), e.g. where the rows aren't mutations.
+     */
+    headerInfo?: { meanProportion?: ReactNode; jaccardIndex?: ReactNode };
     /** How the rows are sorted, shown in the headers. The rows have to be given in this order already. */
     sort: FeatureSort;
     /** Called with the new sort when a header is clicked. */
@@ -142,6 +147,7 @@ export function FeatureBands<F>({
     extraColumn,
     rowStyle,
     jaccardLegend,
+    headerInfo,
     sort,
     onSortChange,
 }: FeatureBandsProps<F>) {
@@ -183,14 +189,24 @@ export function FeatureBands<F>({
                                 {rowLabelHeader}
                             </SortableHeader>
                             {extraColumn !== undefined && <th className='px-2'>{extraColumn.header}</th>}
-                            <SortableHeader column='meanProportion' sort={sort} onSortChange={onSortChange}>
-                                Mean proportion
-                            </SortableHeader>
                             {jaccardIndices !== undefined && (
-                                <SortableHeader column='jaccardIndex' sort={sort} onSortChange={onSortChange}>
+                                <SortableHeader
+                                    column='jaccardIndex'
+                                    sort={sort}
+                                    onSortChange={onSortChange}
+                                    info={headerInfo?.jaccardIndex ?? JACCARD_INDEX_INFO}
+                                >
                                     Jaccard index
                                 </SortableHeader>
                             )}
+                            <SortableHeader
+                                column='meanProportion'
+                                sort={sort}
+                                onSortChange={onSortChange}
+                                info={headerInfo?.meanProportion ?? MEAN_PROPORTION_INFO}
+                            >
+                                Mean proportion
+                            </SortableHeader>
                             <th className='w-full p-0'>
                                 {/* One equally wide slot per bucket, like the band's own
                                     hover columns, so a label sits above its bucket. The minimum width keeps
@@ -238,9 +254,6 @@ export function FeatureBands<F>({
                                                   {extraColumn.render(label)}
                                               </td>
                                           )}
-                                          <td className='px-2 text-center whitespace-nowrap'>
-                                              {formatMeanProportion(meanProportions[label])}
-                                          </td>
                                           {jaccardIndices !== undefined && (
                                               <td
                                                   className={`px-2 text-center whitespace-nowrap ${style?.cellClassNames?.jaccardIndex ?? jaccardIndexShading(jaccardIndices[label])}`}
@@ -248,6 +261,9 @@ export function FeatureBands<F>({
                                                   {formatJaccardIndex(jaccardIndices[label])}
                                               </td>
                                           )}
+                                          <td className='px-2 text-center whitespace-nowrap'>
+                                              {formatMeanProportion(meanProportions[label])}
+                                          </td>
                                           <td className={`p-0 ${style?.cellClassNames?.band ?? ''}`}>
                                               <BandRow
                                                   values={rows[rowIndex] ?? []}
@@ -446,31 +462,66 @@ function SortableHeader({
     column,
     sort,
     onSortChange,
+    info,
     children,
 }: {
     column: SortColumn;
     sort: FeatureSort;
     onSortChange: (sort: FeatureSort) => void;
+    /** What the column means, shown while hovering or focusing the header. */
+    info?: ReactNode;
     children: ReactNode;
 }) {
     const isSorted = sort.column === column;
     const shownDirection = isSorted ? sort.direction : nextSort(sort, column).direction;
+    const button = (
+        <button
+            type='button'
+            className='inline-flex cursor-pointer items-center gap-1 font-bold'
+            onClick={() => onSortChange(nextSort(sort, column))}
+        >
+            {/* As narrow as the longest word: a header of two words takes two lines. */}
+            <span className='w-min'>{children}</span>
+            <span aria-hidden='true' className={isSorted ? '' : 'opacity-25'}>
+                {shownDirection === 'ascending' ? '▲' : '▼'}
+            </span>
+        </button>
+    );
     return (
         <th className='w-px px-2' aria-sort={isSorted ? sort.direction : 'none'}>
-            <button
-                type='button'
-                className='inline-flex cursor-pointer items-center gap-1 font-bold'
-                onClick={() => onSortChange(nextSort(sort, column))}
-            >
-                {/* As narrow as the longest word: a header of two words takes two lines. */}
-                <span className='w-min'>{children}</span>
-                <span aria-hidden='true' className={isSorted ? '' : 'opacity-25'}>
-                    {shownDirection === 'ascending' ? '▲' : '▼'}
-                </span>
-            </button>
+            {info === undefined ? (
+                button
+            ) : (
+                <HoverTooltip content={<div className={HEADER_INFO}>{info}</div>} placement='top'>
+                    {button}
+                </HoverTooltip>
+            )}
         </th>
     );
 }
+
+const HEADER_INFO = 'w-72 max-w-full space-y-2 text-sm font-normal text-gray-700';
+
+/** What the mean proportion column means, where the rows are mutations. */
+const MEAN_PROPORTION_INFO = (
+    <>
+        <p>The share of the reads covering the mutation that carry it, over the whole time range.</p>
+        <p className='text-gray-500 italic'>
+            All reads are pooled, so dates with many reads count for more than dates with few.
+        </p>
+    </>
+);
+
+/** What the Jaccard index column means, where the rows are mutations. */
+const JACCARD_INDEX_INFO = (
+    <>
+        <p>How specific the mutation is to the variant, in clinical sequences.</p>
+        <p className='text-gray-500 italic'>
+            The sequences with both the mutation and the variant, out of those with either. At 1, every sequence of the
+            variant has the mutation, and no other sequence does.
+        </p>
+    </>
+);
 
 /** What a value column shows for a row without a value. */
 const NO_VALUE = '–';

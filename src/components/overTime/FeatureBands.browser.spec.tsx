@@ -187,8 +187,18 @@ describe('FeatureBands', () => {
         expect(onSortChange).toHaveBeenLastCalledWith({ column: 'jaccardIndex', direction: 'ascending' });
     });
 
+    it('explains the value columns when hovering their headers', async () => {
+        const { getByRole } = renderBands({ jaccardIndices: {} });
+
+        await getByRole('button', { name: 'Mean proportion' }).hover();
+        await expect.element(getByRole('tooltip')).toHaveTextContent('over the whole time range');
+
+        await getByRole('button', { name: 'Jaccard index' }).hover();
+        await expect.element(getByRole('tooltip')).toHaveTextContent('specific the mutation is to the variant');
+    });
+
     it('shows the tooltip of the bucket under the mouse, and none once it leaves', async () => {
-        const { container, getByRole } = renderBands();
+        const { container, getByRole, getByText } = renderBands();
 
         const cell = container.querySelector<HTMLElement>('[data-row="1"][data-column="0"]')!;
         await userEvent.hover(cell);
@@ -197,7 +207,7 @@ describe('FeatureBands', () => {
         await expect.element(tooltip).toHaveTextContent('30.00%');
         await expect.element(tooltip).toHaveTextContent('S:C2G described');
 
-        await userEvent.hover(container.querySelector('thead')!);
+        await getByText('Go to page:').hover();
         await expect.element(getByRole('tooltip')).not.toBeInTheDocument();
     });
 

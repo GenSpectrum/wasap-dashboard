@@ -212,6 +212,17 @@ export function CooccurrenceTable({ amplicons, dateRanges, jaccardIndices, minJa
             meanProportions={meanProportions}
             jaccardIndices={jaccardIndices}
             rowStyle={rowStyle}
+            headerInfo={{
+                meanProportion: (
+                    <p>
+                        The share of the reads covering all of the row&apos;s mutations that carry all of them, over the
+                        whole time range.
+                    </p>
+                ),
+                jaccardIndex: (
+                    <p>How specific the row&apos;s mutations together are to the variant, in clinical sequences.</p>
+                ),
+            }}
             jaccardLegend={
                 <>
                     <LegendSwatch className={LOW_JACCARD_CELLS}>Below {formatLowJaccard(LOW_JACCARD)}</LegendSwatch>
