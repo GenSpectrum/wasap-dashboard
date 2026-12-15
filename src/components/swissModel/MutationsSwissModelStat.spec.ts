@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { roundToSignificantDigits } from './SignatureSwissModelStat';
+import { roundToSignificantDigits } from './MutationsSwissModelStat';
 
 describe('roundToSignificantDigits', () => {
     test.each([

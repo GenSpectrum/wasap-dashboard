@@ -3,7 +3,6 @@ import { type To } from 'react-router-dom';
 
 import { ClinicalSequenceCountStat } from './ClinicalSequenceCountStat';
 import { ExcludedMutations } from './ExcludedMutations';
-import { SignatureSwissModelStat } from './SignatureSwissModelStat';
 import { VariantExplorerFilter } from './VariantExplorerFilter';
 import { AmpliconCooccurrenceSection } from './ampliconCooccurrence/AmpliconCooccurrenceSection';
 import { isModeEnabled, type OrganismConfigFor } from '../../../config/organismConfig';
@@ -29,6 +28,7 @@ import { NothingSelected } from '../../layout/NothingSelected';
 import { useOrganismLayoutContext } from '../../layout/OrganismLayout';
 import { useRhydbReadFilter } from '../../layout/useRhydbReadFilter';
 import { MutationsResult } from '../../mutations/MutationsResult';
+import { MutationsSwissModelStat } from '../../swissModel/MutationsSwissModelStat';
 import { SwissModelLinksProvider } from '../../swissModel/SwissModelLinksContext';
 import { ErrorDisplay } from '../../ui/ErrorDisplay';
 import { LoadingDisplay } from '../../ui/LoadingDisplay';
@@ -212,7 +212,7 @@ export function VariantExplorerPage({ config }: { config: OrganismConfigFor<'var
                             {swissModel !== undefined &&
                                 analysis.sequenceType === 'amino acid' &&
                                 variantName !== undefined && (
-                                    <SignatureSwissModelStat
+                                    <MutationsSwissModelStat
                                         displayMutations={
                                             resultError === null && !isResultPending
                                                 ? data?.displayMutations
@@ -221,7 +221,7 @@ export function VariantExplorerPage({ config }: { config: OrganismConfigFor<'var
                                         filter={filter}
                                         granularity={base.granularity}
                                         proteins={swissModel.proteins}
-                                        variant={variantName}
+                                        projectTitle={`W-ASAP: ${variantName} in wastewater`}
                                         publicUrlTemplate={config.publicUrlTemplate}
                                     />
                                 )}

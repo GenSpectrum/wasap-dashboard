@@ -1,45 +1,46 @@
 import { type FC, useMemo } from 'react';
 
-import { type SwissModelConfig } from '../../../config/organismConfig';
-import { useOverTimeMetadata } from '../../../dataLayer/hooks/analyses/mutationsOverTime';
-import { type RhydbReadFilter } from '../../../dataLayer/queries/filter';
-import { type TemporalGranularity } from '../../../domain/temporal';
-import { type SwissModelMutation } from '../../../externalData/swissModel/swissModelAnnotation';
-import { setPinnedSamplingDateSearchParam } from '../../../pageState/baseFilter';
-import { usePinnedSamplingDate } from '../../../pageState/usePinnedSamplingDate';
-import { usePublicUrl } from '../../../publicUrl';
-import { getHexColorWithinScale } from '../../overTime/ColorScaleSelector';
-import { useBandViewSettings } from '../../overTime/bandViewSettings';
-import { SwissModelStat } from '../../swissModel/SwissModelStat';
+import { SwissModelStat } from './SwissModelStat';
+import { type SwissModelConfig } from '../../config/organismConfig';
+import { useOverTimeMetadata } from '../../dataLayer/hooks/analyses/mutationsOverTime';
+import { type RhydbReadFilter } from '../../dataLayer/queries/filter';
+import { type TemporalGranularity } from '../../domain/temporal';
+import { type SwissModelMutation } from '../../externalData/swissModel/swissModelAnnotation';
+import { setPinnedSamplingDateSearchParam } from '../../pageState/baseFilter';
+import { usePinnedSamplingDate } from '../../pageState/usePinnedSamplingDate';
+import { usePublicUrl } from '../../publicUrl';
+import { getHexColorWithinScale } from '../overTime/ColorScaleSelector';
+import { useBandViewSettings } from '../overTime/bandViewSettings';
 
-type SignatureSwissModelStatProps = {
+type MutationsSwissModelStatProps = {
     /**
-     * The amino acid mutations of the signature, as the mutations over time show them; `undefined`
-     * while the signature loads or if it failed, which the page shows instead. Without any, no stat.
+     * The amino acid mutations to show, as the mutations over time show them; `undefined` while they
+     * load or if that failed, which the page shows instead. Without any, no stat.
      */
     displayMutations: string[] | undefined;
     filter: RhydbReadFilter;
     granularity: TemporalGranularity;
     proteins: SwissModelConfig['proteins'];
-    variant: string;
+    /** The title of the annotation project at SWISS-MODEL. */
+    projectTitle: string;
     /** The organism's `publicUrlTemplate`, for the annotations to link back to this page, with its dates. */
     publicUrlTemplate: string | undefined;
 };
 
 /**
- * The signature's amino acid mutations on their 3D structures at SWISS-MODEL, coloured by their mean
- * proportion in the wastewater like the mutations over time are. Mutations no read has are left out.
+ * Amino acid mutations on their 3D structures at SWISS-MODEL, coloured by their mean proportion in
+ * the wastewater like the mutations over time are. Mutations no read has are left out.
  */
-export const SignatureSwissModelStat: FC<SignatureSwissModelStatProps> = ({
+export const MutationsSwissModelStat: FC<MutationsSwissModelStatProps> = ({
     displayMutations,
     filter,
     granularity,
     proteins,
-    variant,
+    projectTitle,
     publicUrlTemplate,
 }) => {
     const hasMutations = displayMutations !== undefined && displayMutations.length > 0;
-    // The same query as the mutations over time above make, so it comes from the cache.
+    // The same query as the mutations over time on the page make, so it comes from the cache.
     const { data, error } = useOverTimeMetadata(filter, granularity, 'amino acid', displayMutations, hasMutations);
     // The colours follow the root of the grid's colour scale. A project's colours are fixed at the
     // upload, so moving the root slider takes the stat back to the upload button (or to the project
@@ -77,15 +78,15 @@ export const SignatureSwissModelStat: FC<SignatureSwissModelStatProps> = ({
             mutations={mutations}
             loadError={error}
             proteins={proteins}
-            projectTitle={`W-ASAP: ${variant} in wastewater`}
+            projectTitle={projectTitle}
             colorMeaning='their mean proportion'
-            info={<SignatureSwissModelInfo />}
+            info={<SwissModelInfo />}
             sourceUrl={sourceUrl}
         />
     );
 };
 
-function SignatureSwissModelInfo() {
+function SwissModelInfo() {
     return (
         <div className='w-96 max-w-full space-y-2 text-sm font-normal text-gray-700'>
             <p className='text-gray-500 italic'>
