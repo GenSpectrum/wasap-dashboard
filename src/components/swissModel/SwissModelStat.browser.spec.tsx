@@ -33,7 +33,12 @@ function withQueryClient(children: ReactNode) {
     return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
 }
 
-function stat(props: { mutations: SwissModelMutation[] | undefined; loadError?: Error | null; sourceUrl?: string }) {
+function stat(props: {
+    mutations: SwissModelMutation[] | undefined;
+    loadError?: Error | null;
+    sourceUrl?: string;
+    emptyMessage?: string;
+}) {
     return withQueryClient(
         <SwissModelStat
             proteins={proteins}
@@ -81,6 +86,13 @@ describe('SwissModelStat', () => {
 
         await expect.element(screen.getByRole('button', uploadButton)).toBeDisabled();
         await expect.element(screen.getByText(/None of the mutations/)).toBeInTheDocument();
+    });
+
+    it('says why there is nothing to upload when it is told', async () => {
+        const screen = render(stat({ mutations: [], emptyMessage: 'No reads have any of the mutations.' }));
+
+        await expect.element(screen.getByRole('button', uploadButton)).toBeDisabled();
+        await expect.element(screen.getByText('No reads have any of the mutations.')).toBeInTheDocument();
     });
 
     it('uploads only on the click and then links to each protein and the project', async () => {

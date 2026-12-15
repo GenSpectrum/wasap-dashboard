@@ -2,14 +2,14 @@ import { type FC, useMemo } from 'react';
 
 import { SwissModelStat } from './SwissModelStat';
 import { type SwissModelConfig } from '../../config/organismConfig';
-import { useOverTimeMetadata } from '../../dataLayer/hooks/analyses/mutationsOverTime';
+import { type OverTimeMetadata, useOverTimeMetadata } from '../../dataLayer/hooks/analyses/mutationsOverTime';
 import { type RhydbReadFilter } from '../../dataLayer/queries/filter';
 import { type TemporalGranularity } from '../../domain/temporal';
 import { type SwissModelMutation } from '../../externalData/swissModel/swissModelAnnotation';
 import { setPinnedSamplingDateSearchParam } from '../../pageState/baseFilter';
 import { usePinnedSamplingDate } from '../../pageState/usePinnedSamplingDate';
 import { usePublicUrl } from '../../publicUrl';
-import { getHexColorWithinScale } from '../overTime/ColorScaleSelector';
+import { type ColorScale, getHexColorWithinScale } from '../overTime/ColorScaleSelector';
 import { useBandViewSettings } from '../overTime/bandViewSettings';
 
 type MutationsSwissModelStatProps = {
@@ -57,18 +57,7 @@ export const MutationsSwissModelStat: FC<MutationsSwissModelStatProps> = ({
 
     const mutations = useMemo(
         () =>
-            data?.overallMutations
-                .filter((entry) => includeUnseen || entry.count > 0)
-                .map((entry): SwissModelMutation => {
-                    // Rounded, so that new reads that hardly change it still find the kept project
-                    // (see `uploadKeyOf`); the colour is of the rounded proportion too, to match.
-                    const proportion = roundToSignificantDigits(entry.proportion, 2);
-                    return {
-                        mutation: entry.mutation,
-                        color: getHexColorWithinScale(proportion, colorScale),
-                        note: `${roundToSignificantDigits(proportion * 100, 2)}%`,
-                    };
-                }),
+            data === undefined ? undefined : toSwissModelMutations(data.overallMutations, colorScale, includeUnseen),
         [data, colorScale, includeUnseen],
     );
 
@@ -85,9 +74,41 @@ export const MutationsSwissModelStat: FC<MutationsSwissModelStatProps> = ({
             colorMeaning='their mean proportion'
             info={<SwissModelInfo />}
             sourceUrl={sourceUrl}
+            emptyMessage={NO_READS_MESSAGE}
         />
     );
 };
+
+const NO_READS_MESSAGE = 'No reads in the selected time and place have any of the mutations: nothing to show.';
+
+type OverallMutation = OverTimeMetadata['overallMutations'][number];
+
+/**
+ * The mutations to upload, coloured by their mean proportion: those that reads have, and with
+ * `includeUnseen` those that none has too, at 0%. When no read has any of them, none at all, as a
+ * structure without anything on it shows nothing; e.g. when there's no data in the time and place.
+ */
+export function toSwissModelMutations(
+    entries: OverallMutation[],
+    colorScale: ColorScale,
+    includeUnseen: boolean,
+): SwissModelMutation[] {
+    if (!entries.some((entry) => entry.count > 0)) {
+        return [];
+    }
+    return entries
+        .filter((entry) => includeUnseen || entry.count > 0)
+        .map((entry) => {
+            // Rounded, so that new reads that hardly change it still find the kept project
+            // (see `uploadKeyOf`); the colour is of the rounded proportion too, to match.
+            const proportion = roundToSignificantDigits(entry.proportion, 2);
+            return {
+                mutation: entry.mutation,
+                color: getHexColorWithinScale(proportion, colorScale),
+                note: `${roundToSignificantDigits(proportion * 100, 2)}%`,
+            };
+        });
+}
 
 function SwissModelInfo() {
     return (
