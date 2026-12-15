@@ -492,7 +492,9 @@ function SortableHeader({
             {info === undefined ? (
                 button
             ) : (
-                <HoverTooltip content={<div className={HEADER_INFO}>{info}</div>}>{button}</HoverTooltip>
+                <HoverTooltip content={<div className={HEADER_INFO}>{info}</div>} placement='top'>
+                    {button}
+                </HoverTooltip>
             )}
         </th>
     );
